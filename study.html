@@ -146,14 +146,22 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
         <span class="muted" id="kCount"></span>
         <button class="btn main" id="kQuizBtn">✏️ 글자 퀴즈 10문제</button>
       </div>
+      <button class="btn" id="kAuto" style="width:100%;margin-top:8px;min-height:48px">▶ 글자 자동 넘기기 — 보고 · 듣고 · 힌트</button>
+      <div class="res" id="kHint" hidden style="margin-top:8px;background:var(--point-wash)"></div>
       <div class="kgrid" id="kGrid"></div>
-      <p class="note" style="margin:8px 0 0">글자를 누르면 소리가 나요. 퀴즈에서 두 번 연속 맞히면 ✓ 표시가 붙어요.</p>
+      <p class="note" style="margin:8px 0 0">글자를 누르면 소리와 외우는 힌트가 나와요. 퀴즈에서 두 번 연속 맞히면 ✓ 표시가 붙어요.</p>
     </div>
     <div class="card quiz" id="kQuiz" hidden></div>
   </section>
 
   <!-- 공부 -->
   <section class="pane" id="p-study" hidden>
+    <div class="card row" style="gap:8px;margin-bottom:10px">
+      <button class="btn main" id="autoGo" style="flex:1 1 100%;min-height:52px;font-size:16px">▶ 자동 따라 하기 — 듣고 말하기 계속</button>
+      <a class="btn" id="gemLink" target="_blank" rel="noopener" style="flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">🤖 제미나이 선생님</a>
+      <button class="btn" id="liveCopy" style="flex:1 1 140px">🎙 라이브 시작 문장 복사</button>
+    </div>
+    <div class="card" id="autoBox" hidden style="margin-bottom:10px;box-shadow:0 0 0 2px var(--accent)"></div>
     <div class="scn" id="scn"></div>
     <div class="muted" id="sInfo"></div>
     <div id="phList" style="display:flex; flex-direction:column; gap:10px"></div>
@@ -351,7 +359,7 @@ $('whoBox').onclick=function(e){var b=e.target.closest('[data-w]');if(b)setWho(b
 
 /* ───── 탭 ───── */
 var TAB='kana';
-function showTab(t){TAB=t;['kana','study','test','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
+function showTab(t){TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
   Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===t)});
   if(t==='fam')renderFam();if(t==='test'&&!TEST)renderTestStart();try{history.replaceState(null,'','#'+t)}catch(e){}}
 $('tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b)showTab(b.getAttribute('data-t'))};
@@ -369,7 +377,30 @@ function renderKana(){
 }
 $('kType').onclick=function(e){var b=e.target.closest('button');if(!b)return;KT=b.getAttribute('data-v');Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});renderKana()};
 $('kSet').onclick=function(e){var b=e.target.closest('button');if(!b)return;KS=b.getAttribute('data-v');Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});renderKana()};
-$('kGrid').onclick=function(e){var b=e.target.closest('[data-c]');if(b)speak(b.getAttribute('data-c'))};
+/* 외우는 힌트 — 기본 글자 46자씩. 탁음은 「점 두 개 = 탁한 소리(가·자·다·바), 동그라미 = 파」 규칙 한 줄 */
+var MNH='あ:「안」 글자에 십자가(+)가 꽂힌 모양 → 아|い:두 줄이 나란히 = 한글 「이」 → 이|う:점 아래 휜 등, 「우」산 쓴 사람 → 우|え:한 발로 춤추는 「에」어로빅 → 에|お:「오」뚝이가 점(공)을 들고 있음 → 오|か:칼(力) 옆에 칼날 조각 → 「카」|き:열쇠(key=키) 이빨 두 개 → 키|く:새 부리 < 로 쿡 → 쿠|け:「케」이크 자르는 칼과 받침 → 케|こ:두 줄 = 콧구멍 두 개 → 코|さ:십자 아래 웃는 입, 「사」과 먹는 얼굴 → 사|し:낚싯바늘 하나 → 시|す:줄넘기 매듭 「스」윽 → 스|せ:의자에 기대 「세」 → 세|そ:지그재그 소리 파동 → 소|た:t + a 가 붙은 모양 → 타|ち:숫자 5 처럼 생김, 「치」즈 → 치|つ:파도 한 줄 「쓰」나미 → 츠|て:낚싯대 하나, 「테」이블 → 테|と:발가락(토)에 가시 → 토|な:십자 + 매듭 「나」비 → 나|に:무릎(니)과 두 줄 → 니|ぬ:국수(누들) 젓가락 → 누|ね:고양이(네코) 꼬리 말림 → 네|の:금지 ⊘ 표시 「노」 → 노|は:「하」하 웃는 입 둘 → 하|ひ:「히」죽 웃는 입 → 히|ふ:후지산 아래 사람 → 후|へ:산 꼭대기 「헤」~ → 헤|ほ:は에 줄 하나 더 → 호|ま:엄마 머리 묶은 고리 → 마|み:숫자 21 → 미|む:소가 「음무~」 → 무|め:눈(め)동자 → 메|も:낚싯바늘에 미끼 두 개 → 모|や:야크 뿔 → 야|ゆ:물고기 「유」영 → 유|よ:요요 줄 → 요|ら:라면 그릇과 젓가락 → 라|り:강(리버) 두 줄 → 리|る:끝에 고리 「루」프 → 루|れ:ね에서 꼬리가 쭉 → 레|ろ:る에서 고리 없음 → 로|わ:ね 비슷, 꼬리 없이 「와」 → 와|を:사람이 공을 「오」 차는 모양(조사 를) → 오|ん:영어 n 모양 → 응';
+var MNK='ア:도끼가 「아」래로 → 아|イ:이쑤시개 기대는 사람 → 이|ウ:う 위에 지붕 → 우|エ:한자 工(공) 모양 → 에|オ:한자 才 모양, 「오」 → 오|カ:한자 力 그대로, か와 같음 → 카|キ:열쇠 이빨 두 개, き와 같음 → 키|ク:부메랑 꺾임 → 쿠|ケ:け의 반쪽 → 케|コ:ㄱ을 뒤집은 상자 → 코|サ:さ 비슷, 갈퀴 → 사|シ:점 두 개가 왼쪽 세로 + 아래서 위로 획 (ツ와 구분!) → 시|ス:「스」키 타는 사람 → 스|セ:せ와 비슷 → 세|ソ:점 하나 + 위에서 아래 획 (ン과 구분!) → 소|タ:ク에 점 하나 → 타|チ:한자 千 → 치|ツ:점 두 개가 위쪽 가로 + 위에서 아래 획 → 츠|テ:T 위에 줄 → 테|ト:토템 막대 → 토|ナ:十 비스듬히 → 나|ニ:한자 二 그대로, に의 오른쪽 → 니|ヌ:젓가락 X → 누|ネ:ね 비슷, 사람 → 네|ノ:한 획 「노」 → 노|ハ:한자 八, 「하」 벌린 다리 → 하|ヒ:ひ 반쪽, 숟가락 → 히|フ:ふ의 첫 획 → 후|ヘ:へ와 똑같음 → 헤|ホ:한자 木 → 호|マ:마 = 깔때기 → 마|ミ:줄 세 개 비스듬, 三 → 미|ム:「무」릎 꿇은 모양 → 무|メ:X 표시 → 메|モ:한자 毛 → 모|ヤ:や 비슷 → 야|ユ:「유」턴 모양 → 유|ヨ:E 뒤집음 → 요|ラ:ら 비슷, 위에 줄 → 라|リ:り와 똑같음 → 리|ル:두 다리, 「루」 → 루|レ:L 모양 → 레|ロ:한자 口 네모 → 로|ワ:ウ에서 점 없음 → 와|ヲ:フ에 줄 두 개 → 오|ン:점 하나 + 아래서 위로 획 (ソ와 구분!) → 응';
+var MN={};(MNH+'|'+MNK).split('|').forEach(function(x){var i=x.indexOf(':');MN[x.slice(0,i)]=x.slice(i+1)});
+function hintOf(c){if(MN[c])return MN[c];var r='',code=c.charCodeAt(0);
+  // 탁음: 기본 글자 + 점 두 개(゛) 또는 동그라미(゜)
+  var base=String.fromCharCode(code-1),base2=String.fromCharCode(code-2);
+  if(MN[base2]&&/[ぱぴぷぺぽパピプペポ]/.test(c))return base2+'에 동그라미(゜) → 「ㅍ」 소리';
+  if(MN[base])return base+'에 점 두 개(゛) → 탁한 소리(ㄱ→ㄱ, ㅅ→ㅈ, ㅌ→ㄷ, ㅎ→ㅂ)';return r}
+function showHint(k){var h=$('kHint');h.hidden=false;h.innerHTML='<span class="jp" style="font-size:28px;vertical-align:middle">'+k.c+'</span> <b>'+esc(k.r)+'</b> · '+esc(hintOf(k.c))}
+function kFind(c){return allKana('h').concat(allKana('k')).filter(function(k){return k.c===c})[0]}
+$('kGrid').onclick=function(e){var b=e.target.closest('[data-c]');if(!b)return;var c=b.getAttribute('data-c');speak(c);showHint(kFind(c))};
+/* 글자 자동 넘기기: 글자 → 1.5초 → 소리·읽기·힌트 → 다음 (못 외운 글자 먼저, 멈출 때까지) */
+var KA=null;
+function kAutoStop(){KA=null;$('kAuto').textContent='▶ 글자 자동 넘기기 — 보고 · 듣고 · 힌트';$('kAuto').classList.remove('main')}
+$('kAuto').onclick=function(){
+  if(KA){kAutoStop();return}
+  unlock();var pool=kanaList(KT,KS).filter(Boolean);
+  KA={tok:{},list:shuffle(pool.filter(function(k){return !(MEID&&kLearned(k.c))})).concat(shuffle(pool)),i:0};
+  this.textContent='⏸ 멈추기';this.classList.add('main');var tok=KA.tok;
+  (function step(){if(!KA||KA.tok!==tok)return;var k=KA.list[KA.i++%KA.list.length],h=$('kHint');h.hidden=false;
+    h.innerHTML='<span class="jp" style="font-size:44px;vertical-align:middle">'+k.c+'</span> <span class="muted">뭐라고 읽을까요?</span>';
+    setTimeout(function(){if(!KA||KA.tok!==tok)return;showHint(k);speakThen(k.c,false,function(){setTimeout(step,1600)})},1500)})();
+};
 
 var KQ=null;
 $('kQuizBtn').onclick=function(){
@@ -397,7 +428,7 @@ function kqShow(){
     Array.prototype.forEach.call(this.children,function(x){if(x.getAttribute('data-c')===q.k.c)x.classList.add('right');else if(x===b)x.classList.add('wrong')});
     speak(q.k.c);touch();
     function nx(){KQ.done=false;KQ.i++;kqShow()}
-    if(ok)setTimeout(nx,900);else $('kqNext').innerHTML='<div class="res ng"><span class="jp" style="font-size:20px">'+q.k.c+'</span> = <b>'+esc(q.k.r)+'</b></div><button class="btn main" style="margin-top:8px" id="kqGo">다음</button>',$('kqGo').onclick=nx;
+    if(ok)setTimeout(nx,900);else $('kqNext').innerHTML='<div class="res ng"><span class="jp" style="font-size:20px">'+q.k.c+'</span> = <b>'+esc(q.k.r)+'</b><div class="note">'+esc(hintOf(q.k.c))+'</div></div><button class="btn main" style="margin-top:8px" id="kqGo">다음</button>',$('kqGo').onclick=nx;
   };
 }
 
@@ -483,6 +514,61 @@ function testShow(){
   $('tMic').onclick=function(){listen(this,function(list){finish(grade(q,list))},function(why){typedBox($('tOut'),function(list){var t=$('tOut').querySelector('.typed');if(t)t.parentNode.remove();finish(grade(q,list))},why)})};
   $('tSkip').onclick=function(){finish({ok:false,score:0,heard:''})};
 }
+
+/* ───── 소리 끝나면 다음 (소리 없으면 시간으로) ───── */
+function speakThen(t,slow,cb){var done=false;function fin(){if(done)return;done=true;cb&&cb()}
+  window.__lastSpeak=t;
+  if(!synth){setTimeout(fin,600);return}
+  try{synth.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';if(jaVoice)u.voice=jaVoice;u.rate=slow?0.6:0.9;u.onend=fin;u.onerror=fin;
+    setTimeout(function(){synth.speak(u)},50)}catch(e){}
+  setTimeout(fin,1500+t.length*(slow?400:250))}
+
+/* ───── 자동 따라 하기: 일본 사람 말 → 정답 듣기 → 저절로 🎤 → 채점 → 다음 (못 외운 것 먼저, 멈출 때까지) ───── */
+var AUTO=null;
+function autoNext(){var recent=AUTO.recent;var list=PH.slice().sort(function(a,b){return rk(a)-rk(b)});
+  function rk(p){var s=phState(p.id);var r=!s?1e13+Math.random()*1e6:!s.last?(s.at||0):2e13+(s.at||0);return recent.indexOf(p.id)>=0?9e13:r}
+  var p=list[0];recent.push(p.id);if(recent.length>4)recent.shift();return p}
+function autoStop(){AUTO=null;$('autoBox').hidden=true;$('autoGo').textContent='▶ 자동 따라 하기 — 듣고 말하기 계속';try{synth&&synth.cancel()}catch(e){}renderStudy()}
+$('autoGo').onclick=function(){
+  if(AUTO){autoStop();return}
+  if(!needWho())return;unlock();
+  AUTO={tok:{},recent:[],n:0,right:0};this.textContent='⏸ 멈추기';$('autoBox').hidden=false;autoStep();
+  $('autoBox').scrollIntoView({behavior:'smooth',block:'start'});
+};
+function autoStep(){
+  if(!AUTO)return;var tok=AUTO.tok,p=autoNext(),try2=false,sc=SC.filter(function(s){return s[0]===p.s})[0];
+  var box=$('autoBox');
+  box.innerHTML='<div class="row" style="justify-content:space-between"><span class="muted">'+sc[1]+' '+sc[2]+'</span><span class="muted num">오늘 '+AUTO.n+'문장 · 맞음 '+AUTO.right+'</span></div>'+
+    '<div class="ph"><div class="them"><span class="who2">일본 사람</span><div class="t"><div class="jp" style="font-size:19px">'+esc(p.q[0])+'</div><div class="muted">'+esc(p.q[1])+'</div></div></div>'+
+    '<div class="task" style="font-size:15px">→ 나: '+esc(p.t)+'</div>'+
+    '<div class="me"><div class="jp" data-ans>'+esc(p.a[0])+'</div><div class="kana jp">'+esc(p.a[1])+'</div><div class="pr">'+esc(p.a[2])+'</div></div>'+
+    '<div class="muted" id="aSt">🔊 듣는 중…</div>'+
+    '<div class="row"><button class="btn mic" id="aMic">🎤 말하기</button><button class="btn sm" id="aSkip">⏭ 넘기기</button><button class="btn sm" id="aStop">⏸ 멈추기</button></div>'+
+    '<div class="out" id="aOut"></div></div>';
+  $('aStop').onclick=autoStop;$('aSkip').onclick=function(){if(AUTO&&AUTO.tok===tok){AUTO.tok={};AUTO.n++;autoStep()}};
+  var mic=$('aMic');
+  function live(){return AUTO&&AUTO.tok===tok}
+  function hear(){if(!live())return;$('aSt').textContent='🎤 이제 일본어로 말하세요';
+    listen(mic,function(list){if(!live())return;var g=grade(p,list);showResult($('aOut'),p,g,false);record(p,g.ok);
+      if(g.ok){AUTO.n++;AUTO.right++;$('aSt').textContent='✅ 다음 문장으로';setTimeout(function(){if(live()){AUTO.tok={};autoStep()}},1200)}
+      else if(!try2){try2=true;$('aSt').textContent='🐢 천천히 한 번 더 들어 보세요';speakThen(p.a[0],true,function(){setTimeout(hear,300)})}
+      else{AUTO.n++;$('aSt').textContent='다음에 다시 나와요';setTimeout(function(){if(live()){AUTO.tok={};autoStep()}},1800)}
+    },function(why){if(!live())return;$('aSt').textContent='⌨ 입력칸에 적어 주세요';typedBox($('aOut'),function(list){var t=$('aOut').querySelector('.typed');if(t)t.parentNode.remove();var g=grade(p,list);showResult($('aOut'),p,g,false);record(p,g.ok);AUTO.n++;if(g.ok)AUTO.right++;
+      setTimeout(function(){if(live()){AUTO.tok={};autoStep()}},g.ok?1200:2200)},why)})}
+  mic.onclick=hear;
+  speakThen(p.q[0],false,function(){if(!live())return;setTimeout(function(){speakThen(p.a[0],false,function(){setTimeout(hear,250)})},300)});
+}
+
+window.AUTO_STOP=function(){if(AUTO)autoStop()};window.KA_STOP=function(){if(KA)kAutoStop()};
+/* ───── 제미나이 ───── */
+var GEM_URL='';   // 사장님이 젬 공유 링크를 주면 여기에
+var LIVE='너는 도쿄의 가게·식당·호텔·역에서 일하는 친절한 일본 사람이야. 나는 일본어를 처음 배우는 한국인 여행자야. 편의점, 계산, 식당, 호텔, 역, 택시, 약국, 길 묻기 중 하나를 골라서 일본어로 짧게 먼저 말을 걸어 줘. 내가 일본어로 대답하면, 맞았는지 한국어로 아주 짧게 알려 주고, 틀리면 정답을 천천히 일본어로 말해 준 다음 다시 따라 하게 해 줘. 한 번에 한 문장만, 쉬운 말로. 내가 「다음」 하면 다른 상황으로 바꿔 줘. 지금 시작해.';
+(function(){var a=$('gemLink');if(GEM_URL){a.href=GEM_URL}else{a.removeAttribute('href');a.style.opacity='.55';a.onclick=function(){toast('젬 링크를 아직 안 넣었어요')}}})();
+$('liveCopy').onclick=function(){
+  function okMsg(){toast('복사했어요 → 제미나이 앱에 붙여 넣고 🎙 라이브')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(LIVE).then(okMsg,fb)}else fb();
+  function fb(){var t=document.createElement('textarea');t.value=LIVE;document.body.appendChild(t);t.select();try{document.execCommand('copy');okMsg()}catch(e){toast('길게 눌러 복사해 주세요')}t.remove()}
+};
 
 /* ───── 가족 현황 ───── */
 function fmtDay(ts){if(!ts)return '아직 안 함';var d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}

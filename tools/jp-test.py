@@ -9,9 +9,10 @@ FAKE = """
 window.__say=null; window.__sayErr=null;
 class FakeSR{ constructor(){this.lang='';} start(){ const me=this; setTimeout(()=>{
   if(window.__sayErr){ me.onerror&&me.onerror({error:window.__sayErr}); me.onend&&me.onend(); return; }
-  const alts=(window.__say||['']).map(t=>({transcript:t}));
+  const ab=document.querySelector('#autoBox:not([hidden]) [data-ans]'); const alts=(ab&&!window.__say?[ab.textContent]:(window.__say||[''])).map(t=>({transcript:t}));
   me.onresult&&me.onresult({results:[alts]}); me.onend&&me.onend(); },30);} stop(){} abort(){} }
 window.webkitSpeechRecognition=FakeSR; window.SpeechRecognition=FakeSR;
+try{Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true})}catch(e){}
 """
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -91,5 +92,27 @@ with sync_playwright() as p:
     ok('16 여행 페이지 「일본어 공부」 단추', a.count()==1 and a.get_attribute('href')=='study.html')
     ok('16 여행 페이지 390 넘침 0', ov()<=0, ov())
     bb = a.bounding_box(); ok('16 단추 높이 44 이상', bb and bb['height']>=44, bb)
+    # 17 자동 따라 하기 · 글자 자동 넘기기 · 힌트 · 제미나이 단추
+    import re as _re
+    pg.set_viewport_size({'width':390,'height':844})
+    pg.goto(BASE + 'study.html#study'); pg.wait_for_timeout(500)
+    pg.evaluate("window.__say=null; window.__sayErr=null")
+    pg.click('#autoGo'); pg.wait_for_timeout(9000)
+    st = pg.inner_text('#autoBox .muted.num') if pg.locator('#autoBox .muted.num').count() else ''
+    m = _re.search(r'오늘 (\d+)문장 · 맞음 (\d+)', st)
+    ok('17 자동 따라 하기 저절로 2문장 이상 맞음', bool(m) and int(m.group(2))>=2, st)
+    ok('17 자동 중 넘침 0', ov()<=0, ov())
+    pg.click('#tabs [data-t=kana]'); pg.wait_for_timeout(300)
+    ok('17 다른 탭 가면 자동 멈춤', pg.locator('#autoBox').is_hidden())
+    pg.click('#kAuto'); pg.wait_for_timeout(2600)
+    h = pg.inner_text('#kHint')
+    ok('18 글자 자동 넘기기 힌트 보임', '→' in h or '소리' in h, h[:40])
+    pg.click('#kAuto'); ok('18 멈추기', '▶' in pg.inner_text('#kAuto'))
+    miss = pg.evaluate("""()=>{let m=[];['h','k'].forEach(t=>['b','d'].forEach(s=>{document.querySelector('#kType [data-v='+t+']').click();document.querySelector('#kSet [data-v='+s+']').click();
+      document.querySelectorAll('#kGrid [data-c]').forEach(b=>{b.click();const x=document.getElementById('kHint').textContent;if(!/→|소리/.test(x))m.push(b.dataset.c)})}));return m}""")
+    ok('18 글자 142자 모두 힌트 있음', not miss, miss[:10])
+    pg.click('#tabs [data-t=study]'); pg.click('#gemLink'); pg.wait_for_timeout(200)
+    ok('19 젬 링크 없으면 안내', '젬 링크' in pg.inner_text('#toast'))
+    ok('19 페이지 오류 0 (자동 포함)', not errs, errs[:3])
     b.close()
 print(json.dumps({'pass':sum(1 for _,c in R if c),'total':len(R)}))
