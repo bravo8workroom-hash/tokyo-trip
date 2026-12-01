@@ -305,6 +305,31 @@ function speak(t,slow){window.__lastSpeak=t;if(!synth||!t)return;try{synth.cance
 /* ───── 음성 인식 ───── */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var srOff=!SR;
+/* 마이크가 막히는 건 폰이 아니라 「앱 안 브라우저」(카톡·인스타·네이버…) → 크롬·사파리로 다시 열기 */
+var UA=navigator.userAgent||'',IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_AND=/Android/i.test(UA);
+var IN_APP=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|NAVER|Line\/|DaumApps|BAND\/|everytimeApp|; wv\)/i.test(UA);
+function outsideUrl(){var u=location.href.split('#')[0];   // # 뒤가 붙으면 안드로이드 intent 주소가 깨짐
+  if(/KAKAOTALK/i.test(UA))return 'kakaotalk://web/openExternal?url='+encodeURIComponent(u);
+  if(IS_AND)return 'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';
+  if(/Line\//i.test(UA))return u+(u.indexOf('?')<0?'?':'&')+'openExternalBrowser=1';
+  return null}
+window.__jpOutside=outsideUrl;
+function micHelp(kind){
+  if(kind==='inapp')return IS_IOS?'지금은 앱 안 브라우저라 마이크가 막혀요. 오른쪽 아래(또는 위) ⋯ 를 누르고 「Safari로 열기」를 눌러 주세요.':'지금은 앱 안 브라우저라 마이크가 막혀요. 아래 「크롬으로 열기」를 눌러 주세요.';
+  if(kind==='blocked')return IS_IOS?'마이크 허락이 꺼져 있어요. 주소창 왼쪽 「가가(aA)」 → 웹사이트 설정 → 마이크 → 「허용」으로 바꾼 뒤 다시 🎤 를 눌러 주세요.':'마이크 허락이 꺼져 있어요. 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → 마이크 → 「허용」으로 바꾼 뒤 다시 🎤 를 눌러 주세요.';
+  if(kind==='service')return '아이폰 받아쓰기가 꺼져 있어요. 설정 → 일반 → 키보드 → 「받아쓰기 활성화」를 켠 뒤 다시 🎤 를 눌러 주세요.';
+  return IS_IOS?'이 브라우저는 말하기 인식이 안 돼요. 사파리로 열어 주세요.':'이 브라우저는 말하기 인식이 안 돼요. 크롬으로 열어 주세요.'}
+(function(){
+  if(IN_APP){var o=outsideUrl();
+    if(o&&!sessionStorage.getItem('jpOut')){sessionStorage.setItem('jpOut','1');try{location.href=o}catch(e){}}
+    srOff=true}
+  if(IN_APP||!SR)document.addEventListener('DOMContentLoaded',banner);
+  if(document.readyState!=='loading')setTimeout(function(){if(IN_APP||!SR)banner()},0);
+  function banner(){if(document.getElementById('micBan'))return;var d=document.createElement('div');d.id='micBan';d.className='card';
+    d.style.cssText='background:var(--accent-wash);box-shadow:0 0 0 2px var(--accent);font-weight:700';
+    var o=outsideUrl();d.innerHTML='🎤 '+esc(micHelp(IN_APP?'inapp':'none'))+(o?'<div style="margin-top:8px"><a class="btn main" href="'+esc(o)+'" style="display:inline-flex;align-items:center;text-decoration:none">'+(IS_IOS?'사파리로 열기':'크롬으로 열기')+'</a></div>':'');
+    var w=document.querySelector('.wrap');w.insertBefore(d,w.children[1])}
+})();
 function listen(btn,done,onFail){
   if(srOff){onFail('none');return}
   if(synth)try{synth.cancel()}catch(e){}
@@ -314,7 +339,7 @@ function listen(btn,done,onFail){
   btn.classList.add('rec');btn.textContent='👂 듣는 중… 말하고 멈추세요';btn.disabled=true;
   function reset(){btn.classList.remove('rec');btn.textContent=label;btn.disabled=false}
   r.onresult=function(e){got=true;var res=e.results[0],list=[];for(var i=0;i<res.length;i++)list.push(res[i].transcript);reset();done(list)};
-  r.onerror=function(e){reset();if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){srOff=true;onFail('blocked')}else if(e.error==='no-speech'){toast('소리가 안 들렸어요. 다시 눌러 주세요')}else{toast('다시 눌러 주세요 ('+e.error+')')}};
+  r.onerror=function(e){reset();if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){onFail(e.error==='service-not-allowed'&&IS_IOS?'service':'blocked')}else if(e.error==='no-speech'){toast('소리가 안 들렸어요. 다시 눌러 주세요')}else{toast('다시 눌러 주세요 ('+e.error+')')}};
   r.onend=function(){if(!got)reset()};
   try{r.start()}catch(e){reset();srOff=true;onFail('none')}
 }
@@ -322,7 +347,7 @@ function listen(btn,done,onFail){
 function typedBox(holder,done,why){
   if(holder.querySelector('.typed'))return;
   var d=document.createElement('div');
-  d.innerHTML='<div class="note">'+(why==='blocked'?'마이크가 막혀 있어요. ':'이 브라우저는 말하기 인식이 안 돼요. ')+'키보드의 🎤 받아쓰기(일본어 키보드)로 말하거나 일본어로 적어 주세요.</div><div class="typed"><input class="jp" lang="ja" placeholder="여기에 일본어로" autocomplete="off"><button class="btn sm main">채점</button></div>';
+  d.innerHTML='<div class="res ng" style="font-weight:700">🎤 '+esc(micHelp(IN_APP?'inapp':why))+'</div><div class="note">급하면 키보드 🎤 받아쓰기로 말하거나 일본어로 적어도 채점돼요.</div><div class="typed"><input class="jp" lang="ja" placeholder="여기에 일본어로" autocomplete="off"><button class="btn sm main">채점</button></div>';
   holder.appendChild(d);
   var inp=d.querySelector('input'),b=d.querySelector('button');
   function go(){if(inp.value.trim())done([inp.value.trim()])}

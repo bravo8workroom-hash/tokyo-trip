@@ -65,6 +65,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__sayErr=null")
     pg.click('#scn button[data-s=rev]'); first = pg.locator('#phList .ph').first.get_attribute('data-p')
     ok('11 복습 10개 · 틀린 문장 먼저', pg.locator('#phList .ph').count()==10 and first=='air2', first)
+    pg.evaluate("window.__sayErr='not-allowed'")
     pg.click('#tabs [data-t=test]'); pg.click('#tGo')
     for i in range(10):
         pg.wait_for_selector('#tMic')
@@ -73,6 +74,7 @@ with sync_playwright() as p:
         pg.fill('#tOut .typed input', q if i<7 else 'ぜんぜんちがう'); pg.locator('#tOut .typed button').click()
         pg.wait_for_selector('#tOut .btn.main'); pg.locator('#tOut .btn.main').click()
     t = pg.inner_text('#tBox')
+    pg.evaluate("window.__sayErr=null")
     ok('12 시험 7 / 10', '7 / 10' in t, t[:30])
     ok('12 시험 결과 줄 10개', pg.locator('#tBox .res').count()==10)
     ok('12 시험 넘침 0', ov()<=0)
@@ -114,5 +116,22 @@ with sync_playwright() as p:
     pg.click('#tabs [data-t=study]')
     ok('19 제미나이 스킬 링크 연결', 'customize/skills/d/' in (pg.get_attribute('#gemLink','href') or ''))
     ok('19 페이지 오류 0 (자동 포함)', not errs, errs[:3])
+    # 20 앱 안 브라우저 → 크롬·사파리로 / 인식 없는 브라우저 안내 / 마이크 막힘 안내
+    for ua, want in [('Mozilla/5.0 (Linux; Android 14; SM-S911N; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 KAKAOTALK 10.4.0', 'kakaotalk://web/openExternal'),
+                     ('Mozilla/5.0 (Linux; Android 14; SM-S911N; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 Instagram 300.0', 'intent://'),
+                     ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 KAKAOTALK 10.4.0', 'kakaotalk://web/openExternal')]:
+        c2 = b.new_context(viewport={'width':390,'height':844}, user_agent=ua); c2.route('**/cdn.jsdelivr.net/**', lambda r: r.abort()); c2.add_init_script("try{sessionStorage.setItem('jpOut','1')}catch(e){}")
+        p2 = c2.new_page(); e2=[]; p2.on('pageerror', lambda e: e2.append(str(e)))
+        p2.goto(BASE + 'study.html'); p2.wait_for_timeout(600)
+        u = p2.evaluate('window.__jpOutside && window.__jpOutside()') or ''
+        ok('20 앱 안 브라우저 → ' + want.split(':')[0] + ' 로 넘김 주소', u.startswith(want), u[:50])
+        ok('20 앱 안 안내 띠 보임', p2.locator('#micBan').count()==1 and '마이크' in p2.inner_text('#micBan'))
+        ok('20 오류 0 · 넘침 0', not e2 and p2.evaluate('document.documentElement.scrollWidth-innerWidth')<=0, e2[:2])
+        c2.close()
+    c3 = b.new_context(viewport={'width':390,'height':844}); c3.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
+    c3.add_init_script("delete window.webkitSpeechRecognition; delete window.SpeechRecognition; window.webkitSpeechRecognition=undefined; window.SpeechRecognition=undefined;")
+    p3 = c3.new_page(); p3.goto(BASE + 'study.html'); p3.wait_for_timeout(500)
+    ok('20 인식 없는 브라우저 → 크롬·사파리 안내', p3.locator('#micBan').count()==1 and '크롬' in p3.inner_text('#micBan'))
+    c3.close()
     b.close()
 print(json.dumps({'pass':sum(1 for _,c in R if c),'total':len(R)}))
