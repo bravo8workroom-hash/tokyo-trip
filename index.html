@@ -641,7 +641,7 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
 
   <div class="tile sec keep" id="shopPage">
     <h2>🛍 쇼핑 리스트 <span class="spc0" id="spCount"></span></h2>
-    <p class="sub">사람을 고르고 → 사고 싶은 것을 담아요 · 준선·지혜 예산 = 가계부에 적은 용돈 · 엄마·아빠 것 = 가계부 「쇼핑」에 더해짐 · 산 건 체크 → 숨겨져요 · 📷 = 인스타 (링크를 넣으면 그 글, 없으면 이름으로 찾기) · ✏️ = 고치기</p>
+    <p class="sub">사람을 고르고 → 사고 싶은 것을 담아요 · 준선·지혜 예산 = 가계부에 적은 용돈 · 엄마·아빠 것 = 가계부 「쇼핑」에 더해짐 · 산 건 체크 → 숨겨져요 · 📷 = 인스타 (링크를 넣으면 그 글, 없으면 이름으로 찾기) · ✏️ = 고치기 · 🗑 = 삭제 (두 번 누르기)</p>
     <div class="spp" id="spPeople" role="tablist" aria-label="누구 쇼핑"></div>
     <div class="spbud" id="spBud"></div>
     <div class="spsum" id="spSum"></div>
@@ -683,17 +683,22 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   .spg{margin-top:14px}
   .spg>h3{font-size:14px; font-weight:700; color:var(--ink-3); margin-bottom:2px}
   .spl{list-style:none; margin:0; padding:0}
-  .spl>li{display:grid; grid-template-columns:28px minmax(0,1fr); gap:8px; padding:10px 2px; border-top:1px solid var(--line-2)}
+  .spl>li{display:grid; grid-template-columns:24px minmax(0,1fr); gap:6px; padding:6px 2px; border-top:1px solid var(--line-2)}
   .spl>li:first-child{border-top:0}
-  .spl input[type=checkbox]{width:20px; height:20px; margin:2px 0 0; accent-color:var(--accent); cursor:pointer}
-  .spm b{font-size:15px; color:var(--ink)}
-  .spm .pr{display:block; font-size:13.5px; color:var(--ink-2); font-variant-numeric:tabular-nums}
-  .spm small{display:block; font-size:12.5px; color:var(--ink-3)}
-  .spa{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
-  .spa a,.spa button,.igl{display:inline-flex; align-items:center; min-height:40px; padding:4px 12px; border-radius:10px; font:inherit; font-size:13px; font-weight:700; text-decoration:none; border:0; cursor:pointer}
+  .spl input[type=checkbox]{width:18px; height:18px; margin:6px 0 0; accent-color:var(--accent); cursor:pointer}
+  .spn{display:flex; align-items:center; gap:6px; min-width:0}
+  .spn b{min-width:0; word-break:keep-all}
+  .spm b{font-size:13.5px; color:var(--ink)}
+  .spm .pr{display:block; font-size:12px; color:var(--ink-2); font-variant-numeric:tabular-nums}
+  .spm small{display:block; font-size:11px; color:var(--ink-3)}
+  .spa{display:inline-flex; gap:4px; flex:none; margin-left:auto}
+  .spa a,.spa button{display:inline-flex; align-items:center; justify-content:center; min-width:32px; height:32px; padding:0 6px; border-radius:99px; font:inherit; font-size:14px; font-weight:700; text-decoration:none; border:0; cursor:pointer; line-height:1}
+  .igl{display:inline-flex; align-items:center; min-height:40px; padding:4px 12px; border-radius:10px; font:inherit; font-size:13px; font-weight:700; text-decoration:none; border:0; cursor:pointer}
   .spa a.ig,.igl{background:#FCE8F3; color:#B0186A}
   .spa a.ig.has{background:#B0186A; color:#fff}
   .spa button{background:var(--card-2); color:var(--ink-2); box-shadow:0 0 0 1px var(--line)}
+  .spa button.on{box-shadow:0 0 0 2px var(--accent)}
+  .spa button.del.arm{background:#D92D20; color:#fff; box-shadow:none; font-size:12px; padding:0 10px}
   .igl{margin-top:6px}
   .spdn .spm b,.spdn .spm .pr{color:var(--ink-3); text-decoration:line-through}
   .spf{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; padding:10px; border-radius:10px; background:var(--card-2)}
@@ -770,14 +775,21 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
       var li=el('li');li.id='c-shopi-'+r.id;li.setAttribute('data-comment-target','');if(r.done)li.className='spdn';
       var cb=el('input');cb.type='checkbox';cb.checked=!!r.done;cb.setAttribute('aria-label',(r.name||'')+' 샀음');
       cb.onchange=function(){save(r,{done:cb.checked},cb.checked?'샀어요 — 목록에서 숨겼어요':'다시 살 것으로 돌렸어요')};
-      var m=el('div','spm');m.appendChild(el('b',null,r.name||''));
+      // 59판: 이름 옆에 아이콘만 (📷 인스타 · ✏️ 고치기 · 🗑 삭제 — 두 번 눌러야 지워짐)
+      var m=el('div','spm'),nl=el('div','spn');nl.appendChild(el('b',null,r.name||''));
+      var a=el('span','spa'),ig=igUrl(r),ia=el('a','ig'+(ig.has?' has':''),'📷');
+      ia.href=ig.u;ia.target='_blank';ia.rel='noopener';ia.title=ia.ariaLabel=ig.has?'인스타 글 보기':'인스타에서 찾기';a.appendChild(ia);
+      var eb=el('button',editing===r.id?'on':null,'✏️');eb.type='button';eb.title=eb.ariaLabel=editing===r.id?'고치기 닫기':'고치기';eb.onclick=function(){editing=editing===r.id?null:r.id;render()};a.appendChild(eb);
+      var xb=el('button','del'+(delArm===r.id?' arm':''),delArm===r.id?'삭제?':'🗑');xb.type='button';xb.title=xb.ariaLabel=delArm===r.id?'한 번 더 누르면 삭제':'삭제';
+      xb.onclick=function(){
+        if(delArm!==r.id){delArm=r.id;render();return}
+        if(!col){msg('저장소에 연결이 안 돼 저장 못 했어요 — 새로고침해 주세요');return}
+        col.doc(r.id).delete().then(function(){if(editing===r.id)editing=null;delArm=null;msg('삭제했어요')},function(){msg('삭제 못 했어요 — 인터넷 연결을 확인해 주세요')});
+      };a.appendChild(xb);
+      nl.appendChild(a);m.appendChild(nl);
       var q=n(r.qty)||1,u=n(r.unit);
       m.appendChild(el('span','pr',u?(Math.round(u).toLocaleString('ko-KR')+'엔 × '+q+'개 = '+yw(u*q)):'값 미정 × '+q+'개'));
       if(r.memo)m.appendChild(el('small',null,r.memo));
-      var a=el('div','spa'),ig=igUrl(r),ia=el('a','ig'+(ig.has?' has':''),ig.has?'📷 인스타 글 보기 ↗':'📷 인스타에서 찾기 ↗');
-      ia.href=ig.u;ia.target='_blank';ia.rel='noopener';a.appendChild(ia);
-      var eb=el('button',null,editing===r.id?'✏️ 닫기':'✏️ 고치기');eb.type='button';eb.onclick=function(){editing=editing===r.id?null:r.id;render()};a.appendChild(eb);
-      m.appendChild(a);
       if(editing===r.id){
         var f=el('div','spf'),F={};
         var wl=el('label',null,'누구 것'),ws=el('select');PEOPLE.forEach(function(p){var o=el('option',null,p);o.value=p;ws.appendChild(o)});ws.value=wOf(r);wl.appendChild(ws);f.appendChild(wl);F.who=ws;
