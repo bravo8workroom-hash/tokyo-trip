@@ -994,6 +994,7 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   .lg-kid .kr b{font-size:14.5px}
   .lg-kid input{font:inherit; font-size:15px; min-height:44px; border:1px solid var(--line); border-radius:10px; padding:4px 10px; background:var(--card); color:var(--ink); width:100%; min-width:0; font-variant-numeric:tabular-nums}
   .lg-kid .u{font-size:13px; color:var(--ink-3)}
+  .lg-kid .ja{grid-column:1 / -1; font-size:13px; color:var(--ink-2); font-variant-numeric:tabular-nums; word-break:keep-all}
   tr.vr td{background:var(--card-2)}
   tr.vr .vn{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:700}
   tr.vr small{display:block; font-size:12px; color:var(--ink-3)}
@@ -1267,7 +1268,9 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
       [r.plan,r.actual].forEach(function(v){tr.appendChild(cell('td','vn',yen(v)));tr.appendChild(cell('td','vn',wonTxt(v)))});
       var c9=cell('td'),a=cell('a','vgo','고치기');a.href='#shop';c9.appendChild(a);tr.appendChild(c9)}
     // 43판: 🧒 아이 용돈 = 가계부 줄 kid1(준선)·kid2(지혜) — 쇼핑 리스트가 이 값을 예산으로 씀
-    var KIDS=[['kid1','준선'],['kid2','지혜']];
+    var KIDS=[['kid1','준선','js'],['kid2','지혜','jh']];
+    // 55판: 🎌 학습용돈 = 일본어 공부 페이지(study.html) 미션으로 모은 돈 — 저장소 jp 문서의 allow 합 (읽기만)
+    var JPA={};
     function kidBox(){var B=$('lgKid');if(!B||B.contains(document.activeElement))return;B.textContent='';
       KIDS.forEach(function(k,ix){var r=null;rows.forEach(function(x){if(x.id===k[0])r=x});
         var w=cell('div','kr');w.appendChild(cell('b',null,k[1]));
@@ -1276,7 +1279,10 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
           var d={unit:v,qty:1,plan:v};
           if(r)save(k[0],d);else db.doc('ledger/'+k[0]).set(Object.assign({ord:101+ix,day:'공통',cat:'쇼핑',name:k[1]+' 용돈',kid:k[1],actual:0,memo:'쇼핑 리스트 '+k[1]+' 칸 예산',slot:''},d)).then(function(){msg('저장됨')},function(){msg('저장 못 했어요 — 인터넷 연결을 확인해 주세요')})});
         pp[0].placeholder='엔';pp[1].placeholder='원';
-        w.append(pp[0],cell('span','u','엔'),pp[1],cell('span','u','원'));B.appendChild(w)})}
+        w.append(pp[0],cell('span','u','엔'),pp[1],cell('span','u','원'));
+        var ja=JPA[k[2]]||0,base=r?n(r.plan):0,jl=cell('div','ja');
+        jl.textContent='🎌 + 학습용돈 '+yen(ja)+' ('+wonTxt(ja)+') → 여행 용돈 합계 '+yen(base+ja)+' ('+wonTxt(base+ja)+')';
+        w.appendChild(jl);B.appendChild(w)})}
     var _render=render; render=function(){shopV();_render();renderSlots();fillLive();kidBox();window.__lgRows=rows;try{window.dispatchEvent(new Event('lgrows'))}catch(e){}};
     addEventListener('shoprows',function(){var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#lgList,.xd,#lgKid'))return;render()});
     $('lgRate').onchange=function(){rate=n($('lgRate').value)||850;render();if(rateDoc)rateDoc.set({rate:rate}).catch(function(){})};
@@ -1293,6 +1299,7 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
     if(window.claude&&claude.use){ claude.use('db').then(function(x){
       db=x; if(!db){clearTimeout(timer);render();return}
       col=db.collection('ledger'); rateDoc=db.doc('ledgerMeta/rate');
+      db.collection('jp').onSnapshot(function(s){JPA={};s.docs.forEach(function(d){JPA[d.id]=((d.data()||{}).allow||[]).reduce(function(m,x){return m+n(x.yen)},0)});kidBox()},function(){});
       rateDoc.get().then(function(s){if(s.exists){rate=n(s.data().rate)||850;$('lgRate').value=rate;render()}}).catch(function(){});
       col.orderBy('ord').onSnapshot(function(s){clearTimeout(timer);if(s.empty&&s.metadata&&s.metadata.fromCache)return;rows=s.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
         var ae=document.activeElement; if(ae&&ae.closest&&ae.closest('#lgList,.xd'))return; render()},

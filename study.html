@@ -44,7 +44,15 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 .chipb{min-height:44px; min-width:64px; padding:0 14px; border-radius:22px; border:0; background:var(--card-2); box-shadow:0 0 0 1px var(--line); font-weight:700}
 .chipb.on{background:var(--accent); color:#fff; box-shadow:none}
 /* 탭 */
-.tabs{position:sticky; top:0; z-index:10; background:var(--ground); padding:8px 0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px}
+.tabs{position:sticky; top:0; z-index:10; background:var(--ground); padding:8px 0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px}
+@media (max-width:420px){ .tabs button{font-size:12.5px; padding:0 2px} }
+.mrow{display:grid; grid-template-columns:1fr auto; gap:4px 10px; align-items:center; padding:10px 0; border-top:1px solid var(--line)}
+.mrow:first-of-type{border-top:0}
+.mrow .mt{font-weight:700; word-break:keep-all}
+.mrow .ms{grid-column:1; font-size:12.5px; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.mrow .btn,.mrow .btn.sm{grid-row:1 / span 2; grid-column:2; min-height:44px}
+.mrow.done .mt{color:var(--ink-2)}
+.mbig{font-size:30px; font-weight:800; font-variant-numeric:tabular-nums}
 .tabs button{min-height:48px; border:0; border-radius:12px; background:var(--card); box-shadow:0 0 0 1px var(--line); font-weight:700; color:var(--ink-2); padding:0 4px}
 .tabs button.on{background:var(--accent); color:#fff; box-shadow:none}
 .pane[hidden]{display:none}
@@ -152,6 +160,7 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
     <button data-t="kana">🔤 글자</button>
     <button data-t="study">📖 공부</button>
     <button data-t="test">🎯 시험</button>
+    <button data-t="msn">🎌 미션</button>
     <button data-t="fam">👨‍👩‍👧‍👦 가족</button>
   </nav>
 
@@ -195,6 +204,12 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
     <div class="card" id="tBox"></div>
   </section>
 
+  <!-- 미션 (학습용돈) -->
+  <section class="pane" id="p-msn" hidden>
+    <div class="card" id="msnHead"></div>
+    <div id="msnList" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div>
+  </section>
+
   <!-- 가족 -->
   <section class="pane" id="p-fam" hidden>
     <div class="fam" id="famBox"></div>
@@ -209,7 +224,7 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},1800)}
-function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function today(){if(window.__TODAY)return window.__TODAY;var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
 /* ───── 가족 ───── */
@@ -449,9 +464,9 @@ $('whoBox').onclick=function(e){var b=e.target.closest('[data-w]');if(b)setWho(b
 
 /* ───── 탭 ───── */
 var TAB='kana';
-function showTab(t){TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.CHAT_STOP&&t!=='study')CHAT_STOP();if(window.PRICE_STOP&&t!=='study')PRICE_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
+function showTab(t){TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.CHAT_STOP&&t!=='study')CHAT_STOP();if(window.PRICE_STOP&&t!=='study')PRICE_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','msn','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
   Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===t)});
-  if(t==='fam')renderFam();if(t==='test'&&!TEST)renderTestStart();try{history.replaceState(null,'','#'+t)}catch(e){}}
+  if(t==='fam')renderFam();if(t==='msn')renderMsn();if(t==='test'&&!TEST)renderTestStart();try{history.replaceState(null,'','#'+t)}catch(e){}}
 $('tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b)showTab(b.getAttribute('data-t'))};
 
 /* ───── 글자 화면 ───── */
@@ -499,11 +514,11 @@ $('kQuizBtn').onclick=function(){
   // 아직 못 외운 글자 먼저
   var weak=shuffle(pool.filter(function(k){return !kLearned(k.c)})),good=shuffle(pool.filter(function(k){return kLearned(k.c)}));
   var qs=weak.concat(good).slice(0,10).map(function(k,i){return {k:k,mode:i%2?'listen':'see'}});
-  KQ={qs:shuffle(qs),i:0,right:0,pool:pool};$('kQuiz').hidden=false;kqShow();$('kQuiz').scrollIntoView({behavior:'smooth',block:'start'});
+  KQ={qs:shuffle(qs),i:0,right:0,pool:pool,t:KT};$('kQuiz').hidden=false;kqShow();$('kQuiz').scrollIntoView({behavior:'smooth',block:'start'});
 };
 function kqShow(){
   var q=KQ.qs[KQ.i],box=$('kQuiz');
-  if(!q){var n=KQ.qs.length;box.innerHTML='<div class="pct">'+KQ.right+' / '+n+'</div><p>'+(KQ.right===n?'다 맞혔어요! 👏':'틀린 글자는 다음 퀴즈에 먼저 나와요')+'</p><div class="row" style="justify-content:center"><button class="btn main" id="kqAgain">한 번 더</button><button class="btn" id="kqClose">닫기</button></div>';
+  if(!q){var n=KQ.qs.length;if(!KQ.paid&&n>=10&&KQ.right>=8){KQ.paid=1;allowGive(KQ.t==='h'?'kh':'kk',ALLOW.practice)}box.innerHTML='<div class="pct">'+KQ.right+' / '+n+'</div><p>'+(KQ.right===n?'다 맞혔어요! 👏':'틀린 글자는 다음 퀴즈에 먼저 나와요')+'</p><div class="row" style="justify-content:center"><button class="btn main" id="kqAgain">한 번 더</button><button class="btn" id="kqClose">닫기</button></div>';
     $('kqAgain').onclick=function(){$('kQuizBtn').click()};$('kqClose').onclick=function(){box.hidden=true;KQ=null};renderKana();return}
   var others=shuffle(KQ.pool.filter(function(k){return k.r!==q.k.r})).slice(0,3),opts=shuffle(others.concat([q.k]));
   var head='<div class="muted">'+(KQ.i+1)+' / '+KQ.qs.length+' · '+(q.mode==='see'?'이 글자는 뭐라고 읽어요?':'소리를 듣고 글자를 고르세요')+'</div>';
@@ -562,7 +577,7 @@ function showResult(out,p,g,inTest){
   out.innerHTML='<div class="res '+(g.ok?'ok':'ng')+'"><div class="h">'+(g.ok?'✅ 맞았어요':'❌ 조금 달라요')+' <span class="num muted">('+Math.round(g.score*100)+'% 같음)</span></div>'+
     '<div>들린 말: <span class="jp">'+esc(g.heard||'—')+'</span></div>'+(g.ok&&!inTest?'':'<div>정답: <span class="jp"><b>'+esc(p.a[0])+'</b></span> · '+esc(p.a[2])+'</div>')+'</div>';
 }
-function record(p,ok){var d=mine();d.ph=d.ph||{};var s=d.ph[p.id]||{n:0,ok:0};s.n++;if(ok)s.ok++;s.last=ok?1:0;s.at=Date.now();d.ph[p.id]=s;touch()}
+function record(p,ok){var d=mine();d.ph=d.ph||{};var s=d.ph[p.id]||{n:0,ok:0};s.n++;if(ok)s.ok++;s.last=ok?1:0;s.at=Date.now();d.ph[p.id]=s;touch();if(ok&&sceneDoneToday(p.s))allowGive('s:'+p.s,ALLOW.practice)}
 $('phList').onclick=function(e){
   var card=e.target.closest('[data-p]');if(!card)return;var p=PHI[card.getAttribute('data-p')],out=card.querySelector('.out');
   var say=e.target.closest('[data-say]');
@@ -585,7 +600,7 @@ function renderTestStart(){
 }
 function testShow(){
   var q=TEST.qs[TEST.i],box=$('tBox');
-  if(!q){var r=TEST.right,n=TEST.qs.length,d=mine();d.tests=d.tests||[];d.tests.push({at:Date.now(),score:r,total:n});touch();
+  if(!q){var r=TEST.right,n=TEST.qs.length,d=mine();d.tests=d.tests||[];d.tests.push({at:Date.now(),score:r,total:n});touch();if(n>=10&&r>=8)allowGive('t',ALLOW.test);
     box.innerHTML='<div class="quiz"><div class="muted">시험 끝</div><div class="pct" style="font-size:48px;margin:6px 0">'+r+' / '+n+'</div><p>'+(r>=9?'여행 준비 끝! 🎉':r>=7?'잘했어요. 틀린 건 복습에 먼저 나와요':'공부 탭의 🔁 복습부터 해 보세요')+'</p></div>'+
       '<div style="display:flex;flex-direction:column;gap:6px;margin:10px 0">'+TEST.log.map(function(l){return '<div class="res '+(l.ok?'ok':'ng')+'">'+(l.ok?'✅':'❌')+' '+esc(l.p.t)+' — <span class="jp"><b>'+esc(l.p.a[0])+'</b></span></div>'}).join('')+'</div>'+
       '<div class="row"><button class="btn main" id="tAgain">다시 시험</button><button class="btn" id="tFam">가족 현황 보기</button></div>';
@@ -727,7 +742,7 @@ function chatNext(j){var c=CH;if(!c)return;c.tok={};c.fails=0;
   var n=j.next||{ja:'',pron:'',ko:''},hs=(j.hints||[]).filter(function(h){return h&&h.ja}).slice(0,2);
   if(j.finished||c.turn>=CMAX||(c.turn>=3&&j.ok)){chatDone(j.finished?n:L('ありがとうございました。','아리가토-고자이마시타.','감사합니다.'));return}   // 3번째에 통과하면 끝(제미나이 명세 · 실제 서버가 안 끝낼 때가 있음)
   c.line=n;c.hints=hs.length?hs:[OK1,NO1];c.turn++;chatShow(true)}
-function chatDone(n){var c=CH;var d=mine();d.chat=d.chat||{n:0,done:{},miss:{}};d.chat.done[c.sc[0]]=(d.chat.done[c.sc[0]]||0)+1;touch();
+function chatDone(n){var c=CH;var d=mine();d.chat=d.chat||{n:0,done:{},miss:{}};d.chat.done[c.sc[0]]=(d.chat.done[c.sc[0]]||0)+1;touch();allowGive('c:'+c.sc[0],ALLOW.chat);
   $('chatBox').innerHTML='<div class="row" style="justify-content:space-between"><b>'+c.sc[1]+' '+c.sc[2]+'</b><span class="cdots">'+'●'.repeat(CMAX)+'</span></div>'+(n&&n.ja?lineHtml(n,'점원'):'')+
     '<div class="stamp">🎉 '+esc(c.sc[2])+' 성공! 도장 쾅 💮</div><div class="row"><button class="btn main" id="chAgain" style="flex:1">🔁 같은 장면 다시</button><button class="btn" id="chOther" style="flex:1">다른 장면</button></div>';
   if(n&&n.ja)speak(n.ja);var id=c.sc[0];$('chAgain').onclick=function(){chatStart(id)};$('chOther').onclick=chatPick}
@@ -771,7 +786,7 @@ function pNext(){if(!PV)return;PV.learn=-1;var n=pRand(PV.lv),r=yenRead(n),say=P
   speak(say)}
 function pPick(x,b){var c=PV.cur,ok=x===c.n;c.tries++;
   if(!ok&&c.tries<2){b.classList.add('wrong');b.disabled=true;$('pOut').innerHTML='<div class="res retry"><div class="h">🔁 아니에요 — 한 번 더 들어 보세요</div></div>';speak(c.say,true);return}
-  c.done=true;PV.n++;var first=ok&&c.tries===1;if(first){PV.right++;PV.streak++}else PV.streak=0;
+  c.done=true;PV.n++;var first=ok&&c.tries===1;if(first){PV.right++;PV.streak++}else PV.streak=0;if(PV.n===10&&PV.right>=7)allowGive('pt',ALLOW.test);
   $('pOpt').querySelectorAll('[data-n]').forEach(function(z){if(+z.dataset.n===c.n)z.classList.add('right')});
   $('pOut').innerHTML='<div class="res '+(first?'ok':'retry')+'"><div class="h">'+(first?'✅ 맞았어요!':'정답은 '+c.n.toLocaleString('ko-KR')+'엔')+'</div>'+
     '<div style="font-size:18px;font-weight:800;margin-top:4px">'+esc(c.r.p)+'</div><div class="jp muted">'+esc(c.r.k)+'</div></div>'+
@@ -809,11 +824,73 @@ function pLearn(i){if(!PV)return;PV.learn=i;var st=LSTEP[i],box=$('priceBox');
   box.querySelector('.nbox').onclick=function(e){var b=e.target.closest('[data-j]');if(!b)return;box.querySelectorAll('.nbox button').forEach(function(z){z.style.outline=''});b.style.outline='3px solid var(--accent)';play(items[+b.dataset.j])};
   $('lAll').onclick=function(){var j=0;(function nx(){if(!PV||PV.learn!==i||j>=items.length)return;var b=box.querySelector('[data-j="'+j+'"]');box.querySelectorAll('.nbox button').forEach(function(z){z.style.outline=''});if(b)b.style.outline='3px solid var(--accent)';play(items[j++],function(){setTimeout(nx,350)})})()};
   $('lPrev').onclick=function(){if(i)pLearn(i-1)};
-  $('lNext').onclick=function(){if(i<LSTEP.length-1)pLearn(i+1);else{PV.learn=-1;pNext()}};
+  $('lNext').onclick=function(){if(i<LSTEP.length-1)pLearn(i+1);else{allowGive('nl',ALLOW.practice);PV.learn=-1;pNext()}};
   $('lQuiz').onclick=function(){PV.learn=-1;pNext()};
   var d=mine();d.price=d.price||{n:0,ok:0};if((d.price.learn||0)<i+1){d.price.learn=i+1;touch()}}
 function pieces(k){var out=[],re=/(.*?(まん|ぜん|せん|びゃく|ぴゃく|ひゃく|じゅう))/;var r=k.replace(/えん$/,'');var m;while((m=r.match(re))&&m[1]){out.push(m[1]);r=r.slice(m[1].length)}if(r)out.push(r);out.push('えん');return out.filter(Boolean)}
 window.__pieces=pieces;
+
+/* ───── 🎌 학습용돈 미션 (결정 D-14 · D-15) ─────
+   준선·지혜만 · 아이마다 총 5,000엔 · 같은 미션은 하루 한 번, 모두 4번까지.
+   하루 한도는 정해 두지 않음(사장님 12-01 「남은 할당량만큼 매일매일 비율로 계산해서 마지막날에는 용돈이 없어지게」):
+   오늘 받을 수 있는 돈 = 어제까지 남은 돈 ÷ 남은 날(오늘~12/7) → 100엔 단위로 올림 · 마지막 날(12/7)은 남은 돈 전부 · 12/8 출발부터는 0.
+   기록 = ME.allow:[{m:미션id, d:'YYYY-MM-DD', yen}] */
+var ALLOW={cap:5000,max:4,practice:100,chat:200,test:300,last:'2026-12-07'};
+function dnum(s){var p=s.split('-');return Math.round(Date.UTC(+p[0],p[1]-1,+p[2])/864e5)}
+function aList(d){return (d&&d.allow)||[]}
+function aSum(d,f){return aList(d).filter(f||function(){return true}).reduce(function(m,x){return m+(x.yen||0)},0)}
+function aToday(d,t){t=t||today();
+  var before=aSum(d,function(x){return x.d<t}),rem=Math.max(0,ALLOW.cap-before),left=Math.max(1,dnum(ALLOW.last)-dnum(t)+1),after=t>ALLOW.last;
+  var cap=after?0:left<=1?rem:Math.min(rem,Math.ceil(rem/left/100)*100),got=aSum(d,function(x){return x.d===t});
+  return {cap:cap,got:got,can:Math.max(0,cap-got),rem:rem,left:left,after:after,total:aSum(d)}}
+function aCount(d,m){return aList(d).filter(function(x){return x.m===m}).length}
+function aDay(d,m,t){t=t||today();return aList(d).some(function(x){return x.m===m&&x.d===t})}
+function allowGive(m,yen){
+  if(!MEID||!isKid())return 0;var d=mine(),t=today();
+  if(aDay(d,m,t)||aCount(d,m)>=ALLOW.max)return 0;
+  var a=aToday(d,t);if(a.after)return 0;
+  var g=Math.min(yen,a.can);
+  if(g<=0){toast(a.total>=ALLOW.cap?'🎌 학습용돈 5,000엔 다 모았어요! 🎉':'🎌 오늘 받을 학습용돈은 다 받았어요 — 내일 또 받아요');return 0}
+  d.allow=d.allow||[];d.allow.push({m:m,d:t,yen:g});touch();
+  toast('🎌 학습용돈 +'+g+'엔! (모은 돈 '+aSum(d).toLocaleString('ko-KR')+'엔)');renderMsn();return g}
+// 장면 문장을 오늘 하나도 빼지 않고 다 맞혔는지 (마지막으로 말한 게 맞음 + 그게 오늘)
+function sceneDoneToday(sc){var ph=mine().ph||{},t=today(),L=PH.filter(function(p){return p.s===sc});
+  return L.length>0&&L.every(function(p){var s=ph[p.id];if(!s||!s.last||!s.at)return false;var x=new Date(s.at);
+    return (window.__TODAY||(x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)))===t})}
+function msnList(){
+  var L=[['①','🔤 글자',[['kh','히라가나 퀴즈 10문제 — 8개 이상 맞히기','practice'],['kk','가타카나 퀴즈 10문제 — 8개 이상 맞히기','practice']]],
+    ['②','💴 숫자 · 값',[['nl','📘 숫자 배우기 6단계 끝까지','practice'],['pt','💴 값 듣기 10문제 — 7개 이상 맞히기','test']]],
+    ['③','📖 장면 문장',SC.filter(function(s){return s[0]!=='cli'}).map(function(s){return ['s:'+s[0],s[1]+' '+s[2]+' 문장 오늘 다 맞히기','practice']}).concat([['t','🎯 실전 시험 10문제 — 8개 이상','test']])],
+    ['④','🤖 대화',CSC.map(function(s){return ['c:'+s[0],s[1]+' '+s[2]+' 대화 끝까지','chat']})]];
+  return L}
+function renderMsn(){
+  if(TAB!=='msn')return;var kid=MEID&&isKid(),d=MEID?mine():null,a=d?aToday(d):null,lastTxt=+ALLOW.last.slice(5,7)+'/'+(+ALLOW.last.slice(8));
+  var h;
+  if(!MEID)h='<b>공부하는 사람을 먼저 골라 주세요</b>';
+  else if(!kid)h='<b>🎌 학습용돈 미션</b><p class="note" style="margin:6px 0 0">학습용돈은 준선·지혜만 받아요. 엄마·아빠는 미션을 연습으로만 해 볼 수 있어요.</p>';
+  else{var w=Math.round(a.total/ALLOW.cap*100);
+    h='<div class="row" style="justify-content:space-between;align-items:baseline"><b>🎌 '+esc(WHO.filter(function(x){return x.id===MEID})[0].n)+' 학습용돈</b><span class="muted num">총 '+ALLOW.cap.toLocaleString('ko-KR')+'엔까지</span></div>'+
+      '<div class="mbig" style="margin-top:4px">'+a.total.toLocaleString('ko-KR')+'엔 <small class="muted" style="font-size:14px">모음</small></div>'+
+      '<div class="bar g" style="margin:6px 0 10px"><i style="width:'+w+'%"></i></div>'+
+      (a.after?'<div class="res ok">학습용돈 모으기는 '+lastTxt+'에 끝났어요 — 모은 '+a.total.toLocaleString('ko-KR')+'엔은 여행에서 써요 🛍</div>':
+       a.total>=ALLOW.cap?'<div class="res ok">🎉 '+ALLOW.cap.toLocaleString('ko-KR')+'엔 다 모았어요!</div>':
+       '<div class="res" style="background:var(--point-wash)"><div class="h">오늘 더 받을 수 있는 돈 <span class="num">'+a.can.toLocaleString('ko-KR')+'엔</span></div>'+
+       '<div class="note num" style="margin:4px 0 0">남은 '+a.rem.toLocaleString('ko-KR')+'엔 ÷ 남은 '+a.left+'일'+(a.left<=1?' — 오늘이 마지막 날이라 남은 돈 전부':' → 오늘 '+a.cap.toLocaleString('ko-KR')+'엔')+(a.got?' · 오늘 받음 '+a.got.toLocaleString('ko-KR')+'엔':'')+'</div></div>')+
+      '<p class="note" style="margin:8px 0 0">같은 미션은 하루 한 번, 모두 4번까지 받아요 (며칠에 나눠 되풀이해야 머리에 남아요). 오늘 못 받은 돈은 남은 날로 나눠져요 · '+lastTxt+'(출발 전날)엔 남은 돈 전부.</p>'}
+  $('msnHead').innerHTML=h;
+  $('msnList').innerHTML=msnList().map(function(g){
+    return '<div class="card"><b>'+g[0]+' '+g[1]+'</b>'+g[2].map(function(m){var n=d?aCount(d,m[0]):0,td=d?aDay(d,m[0]):false,full=n>=ALLOW.max;
+      var st=kid?('+'+ALLOW[m[2]]+'엔 · 받은 횟수 '+n+'/'+ALLOW.max+(full?' · 끝 💮':td?' · 오늘 받음 ✔':'')):'연습';
+      return '<div class="mrow'+(full||td?' done':'')+'"><span class="mt">'+esc(m[1])+'</span><span class="ms">'+st+'</span><button class="btn sm'+(full||td?'':' main')+'" data-go="'+m[0]+'">하기</button></div>'}).join('')+'</div>'}).join('');
+}
+$('msnList').onclick=function(e){var b=e.target.closest('[data-go]');if(!b)return;if(!needWho())return;var m=b.getAttribute('data-go');
+  if(m==='kh'||m==='kk'){showTab('kana');$('kType').querySelector('[data-v="'+(m==='kh'?'h':'k')+'"]').click();$('kQuizBtn').click();return}
+  if(m==='t'){showTab('test');if(!TEST)renderTestStart();return}
+  showTab('study');
+  if(m==='nl'||m==='pt'){if($('priceBox').hidden)$('priceGo').click();if(m==='pt'&&PV){PV.learn=-1;pNext()}return}
+  if(m.slice(0,2)==='s:'){if(AUTO)autoStop();SCUR=m.slice(2);renderStudy();$('scn').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(m.slice(0,2)==='c:'){if($('chatBox').hidden)$('chatGo').click();chatStart(m.slice(2));return}};
+window.__allow={give:function(m,y){return allowGive(m,y)},today:function(){return aToday(mine())},list:msnList,A:ALLOW};
 
 /* ───── 가족 현황 ───── */
 function fmtDay(ts){if(!ts)return '아직 안 함';var d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
@@ -838,16 +915,17 @@ function renderFam(){
       '<div class="kv">'+line('히라가나',s.hk,s.kt,true)+line('가타카나',s.kk,s.kt,true)+line('문장 익힘',s.learned,s.total)+'</div>'+
       '<div class="kv"><span>💴 값 듣기</span><span class="muted">'+s.pn+'문제</span><span class="v">'+(s.pn?'맞음 '+Math.round(s.pok/s.pn*100)+'%':'아직 안 함')+(s.plearn?' · 배우기 '+s.plearn+'/6':'')+'</span></div>'+
       '<div class="kv"><span>🤖 대화</span><span class="muted">'+s.chat+'번 대답</span><span class="v">'+(s.chDone?'끝낸 장면 '+s.chDone+'번':'아직 안 함')+'</span></div>'+
-      '<div class="kv"><span>시험</span><span class="muted">'+s.tests+'번 봄</span><span class="v">'+(s.last?'최근 '+s.last.score+'/'+s.last.total+' · 최고 '+s.best+'%':'아직 안 봄')+'</span></div></div>'}).join('');
+      '<div class="kv"><span>시험</span><span class="muted">'+s.tests+'번 봄</span><span class="v">'+(s.last?'최근 '+s.last.score+'/'+s.last.total+' · 최고 '+s.best+'%':'아직 안 봄')+'</span></div>'+
+      (isKid(w.id)?'<div class="kv"><span>🎌 학습용돈</span><span class="muted">미션 '+aList(ALL[w.id]).length+'번</span><span class="v">'+aSum(ALL[w.id]).toLocaleString('ko-KR')+' / '+ALLOW.cap.toLocaleString('ko-KR')+'엔</span></div>':'')+'</div>'}).join('');
   $('famNote').textContent='학습도 = 외운 글자(30%) + 익힌 문장(70%). 문장은 마지막으로 따라 말했을 때 맞았으면 「익힘」이에요.'+(DB?'':' ⚠ 저장소에 연결 못 해서 이 폰 기록만 보여요.');
 }
 
-function renderAll(){renderKana();renderStudy();renderFam();if(TAB==='test'&&!TEST)renderTestStart()}
+function renderAll(){renderKana();renderStudy();renderFam();renderMsn();if(TAB==='test'&&!TEST)renderTestStart()}
 
 /* ───── 시작 ───── */
 MEID=whoId();renderWho();
 if(MEID){try{ME=JSON.parse(localStorage.getItem('jp.'+MEID)||'null')}catch(e){}if(!ME)ME=blank(MEID);ALL[MEID]=ME}
-var h=(location.hash||'').slice(1);showTab(['kana','study','test','fam'].indexOf(h)>=0?h:'kana');renderAll();
+var h=(location.hash||'').slice(1);showTab(['kana','study','test','msn','fam'].indexOf(h)>=0?h:'kana');renderAll();
 window.claude.use('db').then(function(db){
   DB=db;if(!db){renderFam();return}
   db.collection('jp').onSnapshot(function(snap){
