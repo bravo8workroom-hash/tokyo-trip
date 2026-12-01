@@ -730,6 +730,7 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   .sph{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
   .sph b{font-size:15px}
   .spv{font-size:19px; font-weight:700; font-variant-numeric:tabular-nums}
+  .splearn{flex-basis:100%; font-size:13px; color:var(--ink-2); font-variant-numeric:tabular-nums; word-break:keep-all}
   .spgo{margin-left:auto; min-height:44px; display:inline-flex; align-items:center; padding:0 14px; border-radius:10px; background:var(--accent-wash); color:var(--accent-ink); font-size:13.5px; font-weight:700; text-decoration:none}
   .spbx .okk{color:#1B7A43; font-weight:700}
   @media (max-width:520px){ .spbx .in{grid-template-columns:1fr 1fr} .spbx .in b{grid-column:1 / -1} .spbx .in button{grid-column:1 / -1} }
@@ -812,7 +813,10 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
         var b=el('button',p===who?'on':null,p);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',p===who);
         b.appendChild(el('small',null,c+'개'));b.onclick=function(){who=p;try{localStorage.setItem('spWho',p)}catch(e){};editing=null;render()};P.appendChild(b)});
     }
-    function kidAllow(p){var L=window.__lgRows||[],id=KIDS[p];for(var i=0;i<L.length;i++){if(L[i].id===id)return n(L[i].plan)}return 0}
+    function kidRow(id){var L=window.__lgRows||[];for(var i=0;i<L.length;i++){if(L[i].id===id)return n(L[i].plan)}return 0}
+    // 56판: 쇼핑 예산 = 가계부 용돈(kid1·kid2) + 🎌 학습용돈(kidL1·kidL2, 일본어 단계별 공부로 모은 돈)
+    function kidLearn(p){return kidRow(KIDS[p].replace('kid','kidL'))}
+    function kidAllow(p){return kidRow(KIDS[p])+kidLearn(p)}
     function budget(all){
       var B=$('spBud');B.textContent='';
       var l=all.filter(function(r){return wOf(r)===who});
@@ -822,6 +826,7 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
         var b=kidAllow(who);
         go.textContent=b?'용돈 고치기 →':'가계부에서 용돈 적기 →';
         h.append(el('b',null,'💰 '+who+' 용돈'),el('span','spv',b?yw(b):'아직 안 적음'),go);
+        if(kidLearn(who))h.appendChild(el('small','splearn','🎌 일본어 공부로 모은 학습용돈 '+yw(kidLearn(who))+' 포함'));
         st.append('담은 것 ',el('b',null,yw(tt)));
         if(b){st.append(' · ');st.appendChild(el('span',tt>b?'ov':'okk',(tt>b?'용돈 넘침 ':'남은 용돈 ')+yw(Math.abs(b-tt))))}
         else st.append(' · 💰 여행 가계부 「🧒 아이 용돈」에 적으면 여기 들어와요');
@@ -1299,7 +1304,11 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
     if(window.claude&&claude.use){ claude.use('db').then(function(x){
       db=x; if(!db){clearTimeout(timer);render();return}
       col=db.collection('ledger'); rateDoc=db.doc('ledgerMeta/rate');
-      db.collection('jp').onSnapshot(function(s){JPA={};s.docs.forEach(function(d){JPA[d.id]=((d.data()||{}).allow||[]).reduce(function(m,x){return m+n(x.yen)},0)});kidBox()},function(){});
+      db.collection('jp').onSnapshot(function(s){JPA={};s.docs.forEach(function(d){JPA[d.id]=((d.data()||{}).allow||[]).reduce(function(m,x){return m+n(x.yen)},0)});kidBox();
+        // 56판: 학습용돈은 이벤트 돈 → 가계부 「쇼핑」 줄 kidL1·kidL2 로 자동 적음(값이 바뀔 때만)
+        KIDS.forEach(function(k,ix){var v=JPA[k[2]]||0,id=k[0].replace('kid','kidL'),r=null;rows.forEach(function(x){if(x.id===id)r=x});
+          if(r?n(r.plan)===v:!v)return;
+          db.doc('ledger/'+id).set({ord:103+ix,day:'공통',cat:'쇼핑',name:k[1]+' 🎌 학습용돈',unit:v,qty:1,plan:v,actual:r?n(r.actual):0,memo:'일본어 단계별 공부로 모은 돈 — 자동으로 적혀요(고치지 마세요)',slot:''}).catch(function(){})})},function(){});
       rateDoc.get().then(function(s){if(s.exists){rate=n(s.data().rate)||850;$('lgRate').value=rate;render()}}).catch(function(){});
       col.orderBy('ord').onSnapshot(function(s){clearTimeout(timer);if(s.empty&&s.metadata&&s.metadata.fromCache)return;rows=s.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
         var ae=document.activeElement; if(ae&&ae.closest&&ae.closest('#lgList,.xd'))return; render()},

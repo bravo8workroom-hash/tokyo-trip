@@ -52,6 +52,8 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 .mrow .ms{grid-column:1; font-size:12.5px; color:var(--ink-2); font-variant-numeric:tabular-nums}
 .mrow .btn,.mrow .btn.sm{grid-row:1 / span 2; grid-column:2; min-height:44px}
 .mrow.done .mt{color:var(--ink-2)}
+.mrow .my{display:block; margin-top:3px; font-size:15px; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums}
+.tabs button[hidden]{display:none}
 .mbig{font-size:30px; font-weight:800; font-variant-numeric:tabular-nums}
 .tabs button{min-height:48px; border:0; border-radius:12px; background:var(--card); box-shadow:0 0 0 1px var(--line); font-weight:700; color:var(--ink-2); padding:0 4px}
 .tabs button.on{background:var(--accent); color:#fff; box-shadow:none}
@@ -160,9 +162,10 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
     <button data-t="kana">🔤 글자</button>
     <button data-t="study">📖 공부</button>
     <button data-t="test">🎯 시험</button>
-    <button data-t="msn">🎌 미션</button>
+    <button data-t="msn">🎌 단계별 공부</button>
     <button data-t="fam">👨‍👩‍👧‍👦 가족</button>
   </nav>
+  <button class="btn" id="kidBack" hidden style="width:100%;margin-bottom:10px;min-height:48px">← 🎌 단계별 공부 목록으로</button>
 
   <!-- 글자 -->
   <section class="pane" id="p-kana">
@@ -455,17 +458,24 @@ function setWho(id){
 function needWho(){if(MEID)return true;toast('먼저 공부하는 사람을 골라 주세요');$('whoBox').scrollIntoView({behavior:'smooth',block:'center'});return false}
 
 /* ───── 누가 ───── */
+/* 56판: 아이(준선·지혜)는 🔤 글자 + 🎌 단계별 공부 두 탭만 — 공부·시험은 단계 「하기」로 들어가고 위 단추로 돌아옴 (사장님 12-01 「아이들은 미션만」) */
+var KIDT=['kana','msn'];
+function kidTabs(){var k=MEID&&isKid(),n=0;Array.prototype.forEach.call($('tabs').children,function(b){var on=!k||KIDT.indexOf(b.getAttribute('data-t'))>=0;b.hidden=!on;if(on)n++});$('tabs').style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
+  if(k&&KIDT.indexOf(TAB)<0&&TAB!=='study'&&TAB!=='test')showTab('msn')}
+$('kidBack').onclick=function(){showTab('msn');window.scrollTo(0,0)};
 function renderWho(){
   var h='<span class="lbl">공부하는 사람</span>';
   WHO.forEach(function(w){h+='<button class="chipb'+(w.id===MEID?' on':'')+'" data-w="'+w.id+'">'+w.n+'</button>'});
-  $('whoBox').innerHTML=h;
+  $('whoBox').innerHTML=h;kidTabs();
 }
 $('whoBox').onclick=function(e){var b=e.target.closest('[data-w]');if(b)setWho(b.getAttribute('data-w'))};
 
 /* ───── 탭 ───── */
 var TAB='kana';
-function showTab(t){TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.CHAT_STOP&&t!=='study')CHAT_STOP();if(window.PRICE_STOP&&t!=='study')PRICE_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','msn','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
-  Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===t)});
+function showTab(t){if(MEID&&isKid()&&KIDT.indexOf(t)<0&&t!=='study'&&t!=='test')t='msn';TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.CHAT_STOP&&t!=='study')CHAT_STOP();if(window.PRICE_STOP&&t!=='study')PRICE_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','msn','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
+  var kt=MEID&&isKid()&&(t==='study'||t==='test')?'msn':t;
+  Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===kt)});
+  $('kidBack').hidden=kt===t;
   if(t==='fam')renderFam();if(t==='msn')renderMsn();if(t==='test'&&!TEST)renderTestStart();try{history.replaceState(null,'','#'+t)}catch(e){}}
 $('tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b)showTab(b.getAttribute('data-t'))};
 
@@ -541,13 +551,15 @@ function kqShow(){
 var SCUR='air';
 /* 아이들(준선·지혜)은 병원 장면 빼기 — 사장님 12-01 「아이들은 병원 내용은 빼도돼」 */
 var KIDS=['js','jh'];function isKid(id){return KIDS.indexOf(id||MEID)>=0}
-function myPH(id){return isKid(id)?PH.filter(function(p){return p.s!=='cli'}):PH}
+/* 56판: 아이들 장면 = 편의점·식당·계산·쇼핑·급할 때만 (사장님 12-01 「호텔에서 아이들이 써? 아이들이 쓸만한 것들만 … 편의점 가고 가게 가고 계산」) */
+var KIDSC=['cvs','eat','pay','shp','sos'];function kidSc(s){return KIDSC.indexOf(s)>=0}
+function myPH(id){return isKid(id)?PH.filter(function(p){return kidSc(p.s)}):PH}
 function phState(id){return (mine().ph||{})[id]}
 function phLearned(id){var s=phState(id);return !!(s&&s.last)}
 function renderScn(){
-  if(SCUR==='cli'&&isKid())SCUR='rev';
+  if(isKid()&&SCUR!=='rev'&&!kidSc(SCUR))SCUR='rev';
   var h='<button data-s="rev"'+(SCUR==='rev'?' class="on"':'')+'>🔁 복습 10개</button>';
-  SC.forEach(function(s){if(s[0]==='cli'&&isKid())return;var n=PH.filter(function(p){return p.s===s[0]}),g=MEID?n.filter(function(p){return phLearned(p.id)}).length:0;
+  SC.forEach(function(s){if(isKid()&&!kidSc(s[0]))return;var n=PH.filter(function(p){return p.s===s[0]}),g=MEID?n.filter(function(p){return phLearned(p.id)}).length:0;
     h+='<button data-s="'+s[0]+'"'+(SCUR===s[0]?' class="on"':'')+'>'+s[1]+' '+s[2]+(MEID?' <span class="num" style="opacity:.6">'+g+'/'+n.length+'</span>':'')+'</button>'});
   $('scn').innerHTML=h;
 }
@@ -701,8 +713,9 @@ $('chatGo').onclick=function(){if(CH||!$('chatBox').hidden){chatStop();return}
   if(!needWho())return;unlock();if(AUTO)autoStop();if(window.PRICE_STOP)PRICE_STOP();this.textContent='⏹ 대화 닫기';$('chatBox').hidden=false;chatPick();$('chatBox').scrollIntoView({behavior:'smooth',block:'start'})};
 function chatPick(){CH=null;var box=$('chatBox');
   box.innerHTML='<div style="font-weight:800;font-size:16px">🤖 어디서 연습할까요?</div><div class="muted" style="margin:2px 0 8px">고르면 점원이 바로 말을 걸어요</div><div class="scn" style="flex-wrap:wrap" id="chSc">'+
-    CSC.map(function(s){return '<button data-cs="'+s[0]+'">'+s[1]+' '+s[2]+'</button>'}).join('')+'<button data-cs="rnd">🎲 아무거나</button></div>';
-  box.querySelectorAll('[data-cs]').forEach(function(b){b.onclick=function(){var id=b.dataset.cs;if(id==='rnd')id=CSC[Math.floor(Math.random()*CSC.length)][0];chatStart(id)}})}
+    myCSC().map(function(s){return '<button data-cs="'+s[0]+'">'+s[1]+' '+s[2]+'</button>'}).join('')+'<button data-cs="rnd">🎲 아무거나</button></div>';
+  box.querySelectorAll('[data-cs]').forEach(function(b){b.onclick=function(){var id=b.dataset.cs,L=myCSC();if(id==='rnd')id=L[Math.floor(Math.random()*L.length)][0];chatStart(id)}})}
+function myCSC(){return isKid()?CSC.filter(function(s){return kidSc(s[0])}):CSC}
 function chatStart(id){var s=CSC.filter(function(x){return x[0]===id})[0],f=s[3][Math.floor(Math.random()*s[3].length)];
   CH={sc:s,line:f[0],hints:f[1],hist:[],turn:1,fails:0,tok:{}};chatShow(true)}
 function chatShow(say){if(!CH)return;var c=CH,box=$('chatBox');
@@ -858,16 +871,18 @@ function sceneDoneToday(sc){var ph=mine().ph||{},t=today(),L=PH.filter(function(
   return L.length>0&&L.every(function(p){var s=ph[p.id];if(!s||!s.last||!s.at)return false;var x=new Date(s.at);
     return (window.__TODAY||(x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)))===t})}
 function msnList(){
-  var L=[['①','🔤 글자',[['kh','히라가나 퀴즈 10문제 — 8개 이상 맞히기','practice'],['kk','가타카나 퀴즈 10문제 — 8개 이상 맞히기','practice']]],
-    ['②','💴 숫자 · 값',[['nl','📘 숫자 배우기 6단계 끝까지','practice'],['pt','💴 값 듣기 10문제 — 7개 이상 맞히기','test']]],
-    ['③','📖 장면 문장',SC.filter(function(s){return s[0]!=='cli'}).map(function(s){return ['s:'+s[0],s[1]+' '+s[2]+' 문장 오늘 다 맞히기','practice']}).concat([['t','🎯 실전 시험 10문제 — 8개 이상','test']])],
-    ['④','🤖 대화',CSC.map(function(s){return ['c:'+s[0],s[1]+' '+s[2]+' 대화 끝까지','chat']})]];
+  var kid=isKid(),okS=function(s){return kid?kidSc(s[0]):s[0]!=='cli'};
+  var L=[['1단계','🔤 글자',[['kh','히라가나 퀴즈 10문제 — 8개 이상 맞히기','practice'],['kk','가타카나 퀴즈 10문제 — 8개 이상 맞히기','practice']]],
+    ['2단계','💴 숫자 · 값',[['nl','📘 숫자 배우기 6단계 끝까지','practice'],['pt','💴 값 듣기 10문제 — 7개 이상 맞히기','test']]],
+    ['3단계','📖 장면 문장',SC.filter(okS).map(function(s){return ['s:'+s[0],s[1]+' '+s[2]+' 문장 오늘 다 맞히기','practice']})],
+    ['4단계','🤖 점원과 대화',CSC.filter(okS).map(function(s){return ['c:'+s[0],s[1]+' '+s[2]+' 대화 끝까지','chat']})],
+    ['5단계','🎯 실전 시험',[['t','실전 시험 10문제 — 8개 이상 맞히기','test']]]];
   return L}
 function renderMsn(){
   if(TAB!=='msn')return;var kid=MEID&&isKid(),d=MEID?mine():null,a=d?aToday(d):null,lastTxt=+ALLOW.last.slice(5,7)+'/'+(+ALLOW.last.slice(8));
   var h;
   if(!MEID)h='<b>공부하는 사람을 먼저 골라 주세요</b>';
-  else if(!kid)h='<b>🎌 학습용돈 미션</b><p class="note" style="margin:6px 0 0">학습용돈은 준선·지혜만 받아요. 엄마·아빠는 미션을 연습으로만 해 볼 수 있어요.</p>';
+  else if(!kid)h='<b>🎌 단계별 공부</b><p class="note" style="margin:6px 0 0">학습용돈은 준선·지혜만 받아요. 엄마·아빠는 연습으로만 해 볼 수 있어요.</p>';
   else{var w=Math.round(a.total/ALLOW.cap*100);
     h='<div class="row" style="justify-content:space-between;align-items:baseline"><b>🎌 '+esc(WHO.filter(function(x){return x.id===MEID})[0].n)+' 학습용돈</b><span class="muted num">총 '+ALLOW.cap.toLocaleString('ko-KR')+'엔까지</span></div>'+
       '<div class="mbig" style="margin-top:4px">'+a.total.toLocaleString('ko-KR')+'엔 <small class="muted" style="font-size:14px">모음</small></div>'+
@@ -876,12 +891,12 @@ function renderMsn(){
        a.total>=ALLOW.cap?'<div class="res ok">🎉 '+ALLOW.cap.toLocaleString('ko-KR')+'엔 다 모았어요!</div>':
        '<div class="res" style="background:var(--point-wash)"><div class="h">오늘 더 받을 수 있는 돈 <span class="num">'+a.can.toLocaleString('ko-KR')+'엔</span></div>'+
        '<div class="note num" style="margin:4px 0 0">남은 '+a.rem.toLocaleString('ko-KR')+'엔 ÷ 남은 '+a.left+'일'+(a.left<=1?' — 오늘이 마지막 날이라 남은 돈 전부':' → 오늘 '+a.cap.toLocaleString('ko-KR')+'엔')+(a.got?' · 오늘 받음 '+a.got.toLocaleString('ko-KR')+'엔':'')+'</div></div>')+
-      '<p class="note" style="margin:8px 0 0">같은 미션은 하루 한 번, 모두 4번까지 받아요 (며칠에 나눠 되풀이해야 머리에 남아요). 오늘 못 받은 돈은 남은 날로 나눠져요 · '+lastTxt+'(출발 전날)엔 남은 돈 전부.</p>'}
+      '<p class="note" style="margin:8px 0 0">같은 공부는 하루 한 번, 모두 4번까지 받아요 (며칠에 나눠 되풀이해야 머리에 남아요). 오늘 못 받은 돈은 남은 날로 나눠져요 · '+lastTxt+'(출발 전날)엔 남은 돈 전부.</p>'}
   $('msnHead').innerHTML=h;
   $('msnList').innerHTML=msnList().map(function(g){
     return '<div class="card"><b>'+g[0]+' '+g[1]+'</b>'+g[2].map(function(m){var n=d?aCount(d,m[0]):0,td=d?aDay(d,m[0]):false,full=n>=ALLOW.max;
-      var st=kid?('+'+ALLOW[m[2]]+'엔 · 받은 횟수 '+n+'/'+ALLOW.max+(full?' · 끝 💮':td?' · 오늘 받음 ✔':'')):'연습';
-      return '<div class="mrow'+(full||td?' done':'')+'"><span class="mt">'+esc(m[1])+'</span><span class="ms">'+st+'</span><button class="btn sm'+(full||td?'':' main')+'" data-go="'+m[0]+'">하기</button></div>'}).join('')+'</div>'}).join('');
+      var st=kid?('받은 횟수 '+n+'/'+ALLOW.max+(full?' · 끝 💮':td?' · 오늘 받음 ✔ 내일 또!':'')):'연습';
+      return '<div class="mrow'+(full||td?' done':'')+'"><span class="mt">'+esc(m[1])+(kid?'<span class="my">✅ 맞히면 💰 +'+ALLOW[m[2]]+'엔</span>':'')+'</span><span class="ms">'+st+'</span><button class="btn sm'+(full||td?'':' main')+'" data-go="'+m[0]+'">하기</button></div>'}).join('')+'</div>'}).join('');
 }
 $('msnList').onclick=function(e){var b=e.target.closest('[data-go]');if(!b)return;if(!needWho())return;var m=b.getAttribute('data-go');
   if(m==='kh'||m==='kk'){showTab('kana');$('kType').querySelector('[data-v="'+(m==='kh'?'h':'k')+'"]').click();$('kQuizBtn').click();return}
@@ -916,7 +931,7 @@ function renderFam(){
       '<div class="kv"><span>💴 값 듣기</span><span class="muted">'+s.pn+'문제</span><span class="v">'+(s.pn?'맞음 '+Math.round(s.pok/s.pn*100)+'%':'아직 안 함')+(s.plearn?' · 배우기 '+s.plearn+'/6':'')+'</span></div>'+
       '<div class="kv"><span>🤖 대화</span><span class="muted">'+s.chat+'번 대답</span><span class="v">'+(s.chDone?'끝낸 장면 '+s.chDone+'번':'아직 안 함')+'</span></div>'+
       '<div class="kv"><span>시험</span><span class="muted">'+s.tests+'번 봄</span><span class="v">'+(s.last?'최근 '+s.last.score+'/'+s.last.total+' · 최고 '+s.best+'%':'아직 안 봄')+'</span></div>'+
-      (isKid(w.id)?'<div class="kv"><span>🎌 학습용돈</span><span class="muted">미션 '+aList(ALL[w.id]).length+'번</span><span class="v">'+aSum(ALL[w.id]).toLocaleString('ko-KR')+' / '+ALLOW.cap.toLocaleString('ko-KR')+'엔</span></div>':'')+'</div>'}).join('');
+      (isKid(w.id)?'<div class="kv"><span>🎌 학습용돈</span><span class="muted">받은 횟수 '+aList(ALL[w.id]).length+'번</span><span class="v">'+aSum(ALL[w.id]).toLocaleString('ko-KR')+' / '+ALLOW.cap.toLocaleString('ko-KR')+'엔</span></div>':'')+'</div>'}).join('');
   $('famNote').textContent='학습도 = 외운 글자(30%) + 익힌 문장(70%). 문장은 마지막으로 따라 말했을 때 맞았으면 「익힘」이에요.'+(DB?'':' ⚠ 저장소에 연결 못 해서 이 폰 기록만 보여요.');
 }
 
