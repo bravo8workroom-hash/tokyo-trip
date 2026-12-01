@@ -115,7 +115,7 @@ with sync_playwright() as p:
     ok('18 글자 142자 모두 힌트 있음', not miss, miss[:10])
     pg.click('#tabs [data-t=study]')
     pg.click('#chatGo'); pg.wait_for_timeout(300)
-    ok('19 🤖 대화 칸 열림 · 장면 9개(🎲 포함)', pg.locator('#chatBox [data-cs]').count()==9)
+    ok('19 🤖 대화 칸 열림 · 장면 10개(쇼핑·면세·🎲 포함)', pg.locator('#chatBox [data-cs]').count()==10 and pg.locator('#chatBox [data-cs=shp]').count()==1)
     pg.click('#chatBox [data-cs=cvs]'); pg.wait_for_timeout(200)
     ok('19 점원 첫 마디 바로(한글 발음 크게)', len(pg.inner_text('#chatBox .cl .pr2'))>3 and pg.locator('#chMic').count()==1)
     pg.click('#chHintB'); ok('19 💡 대답 후보 2개', pg.locator('#chHint [data-h]').count()==2 and pg.locator('#chHint').is_visible())
@@ -204,10 +204,13 @@ with sync_playwright() as p:
     except Exception: g3 = False
     ok('22 끝 → 도장', g3)
     ok('22 history 넘김(최근 대화 글만)', len(sent4)>=4 and len(sent4[3].get('history',[]))==2 and all('audio' not in h for h in sent4[3].get('history',[])), sent4[3].get('history') if len(sent4)>3 else None)
-    p4.click('#chAgain'); p4.click('#chMic')
+    p4.click('#chAgain'); import time as _t; n0=len(sent4); p4.click('#chMic'); p4.wait_for_timeout(700)
+    lbl = p4.inner_text('#chMic'); t1=_t.time(); p4.click('#chMic')
     try: p4.wait_for_function("document.getElementById('chOut').innerText.includes('서버에 연결을 못')", timeout=15000); g4 = True
     except Exception: g4 = False
     ok('22 서버 안 될 때 안내', g4)
+    ok('22 녹음 중 초 표시 + 다시 누르면 바로 보냄', '초' in lbl and len(sent4)==n0+1 and _t.time()-t1 < 3, (lbl, round(_t.time()-t1,1)))
+    ok('22 몇 번째 보냄(turn)', [x.get('turn') for x in sent4[:4]]==[1,2,2,3], [x.get('turn') for x in sent4[:4]])
     p4.click('#tabs [data-t=fam]'); p4.wait_for_timeout(300)
     ok('22 가족 탭에 🤖 대화 횟수', '🤖 대화' in p4.inner_text('#famBox') and '끝낸 장면 1번' in p4.inner_text('#famBox'))
     ok('22 넘침 0 · 오류 0', p4.evaluate('document.documentElement.scrollWidth-innerWidth')<=0 and not e4, e4[:2])

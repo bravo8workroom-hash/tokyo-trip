@@ -114,6 +114,7 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 .stamp{font-size:22px; font-weight:800; text-align:center; padding:14px 0}
 .res.ok{background:var(--ok-wash)}
 .res.ng{background:var(--accent-wash)}
+.res.retry{background:var(--point-wash)}
 .res .h{font-weight:700}
 .typed{display:flex; gap:6px; margin-top:6px}
 .typed input{flex:1; min-width:0; min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:0 12px; font-size:16px}
@@ -362,20 +363,24 @@ function recordStt(btn,done,onFail){
       .then(function(j){reset();if(!j.text){toast('소리가 안 들렸어요. 다시 눌러 주세요');return}done([j.text])})
       .catch(function(){reset();onFail('stt')})},onFail)}
 /* 녹음만: 말 멈추면 wav base64 를 got(b64, reset) 으로 넘김 — 받아쓰기·🤖 대화가 같이 씀 */
-function recordWav(btn,got,onFail){
+// tap=true(🤖 대화): 녹음 중 단추를 다시 누르면 바로 보내기(recordWav.stop) + 초 표시 · 최대 8초 — 말 멈추면 저절로 보내는 것도 그대로
+function recordWav(btn,got,onFail,tap){
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){onFail('none');return}
   if(synth)try{synth.cancel()}catch(e){}
   var ac;try{ac=new AC();if(ac.resume)ac.resume()}catch(e){onFail('none');return}   // 아이폰: 누른 순간에 만들어야 소리가 들어옴
-  var label=btn.textContent;btn.classList.add('rec');btn.textContent='👂 듣는 중… 말하고 멈추세요';btn.disabled=true;
-  function reset(){btn.classList.remove('rec');btn.textContent=label;btn.disabled=false}
+  var label=btn.textContent,MAXMS=tap?8000:7000,sec=-1;btn.classList.add('rec');btn.textContent=tap?'⏹ 다 말했으면 누르세요':'👂 듣는 중… 말하고 멈추세요';btn.disabled=!tap;
+  if(tap)recordWav.stop=function(){};   // 마이크 열리기 전 두 번 눌림 막기
+  function reset(){recordWav.stop=null;btn.classList.remove('rec');btn.textContent=label;btn.disabled=false}
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}).then(function(st){
     var src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,1,1),bufs=[],t0=Date.now(),spoke=0,quiet=0,end=false;
     pr.onaudioprocess=function(e){if(end)return;var d=e.inputBuffer.getChannelData(0),s=0;bufs.push(new Float32Array(d));
       for(var i=0;i<d.length;i++)s+=d[i]*d[i];var now=Date.now();if(Math.sqrt(s/d.length)>0.02){spoke=spoke||now;quiet=now}
-      if((spoke&&now-quiet>1200)||now-t0>7000||(!spoke&&now-t0>5000))stop()};   // 말 멈추고 1.2초 · 최대 7초 · 5초 동안 조용하면 끝
+      if(tap){var k=Math.floor((now-t0)/1000);if(k!==sec){sec=k;btn.textContent='⏹ 다 말했으면 누르세요 · '+k+'초'}}
+      if((spoke&&now-quiet>1200)||now-t0>MAXMS||(!spoke&&now-t0>5000))stop()};   // 말 멈추고 1.2초 · 최대 7초(대화 8초) · 5초 동안 조용하면 끝
     src.connect(pr);pr.connect(ac.destination);
-    function stop(){if(end)return;end=true;try{pr.disconnect();src.disconnect()}catch(e){}st.getTracks().forEach(function(t){t.stop()});var rate=ac.sampleRate;try{ac.close()}catch(e){}
+    if(tap)recordWav.stop=stop;
+    function stop(){if(end)return;end=true;recordWav.stop=null;btn.disabled=true;try{pr.disconnect();src.disconnect()}catch(e){}st.getTracks().forEach(function(t){t.stop()});var rate=ac.sampleRate;try{ac.close()}catch(e){}
       if(!spoke){reset();toast('소리가 안 들렸어요. 다시 눌러 주세요');return}
       got(wavB64(bufs,rate),reset)}
   },function(err){reset();try{ac.close()}catch(e){}onFail(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'blocked':'none')})
@@ -654,10 +659,12 @@ var CSC=[
  ['taxi','🚕','택시',[[L('どちらまでですか？','도치라마데데스카?','어디로 모실까요?'),[L('このホテルまでお願いします','코노 호테루마데 오네가이시마스','이 호텔까지 부탁해요'),L('上野駅までお願いします','우에노에키마데 오네가이시마스','우에노역까지 부탁해요')]]]],
  ['phr','💊','약국',[[L('いらっしゃいませ。どうされましたか？','이랏샤이마세. 도-사레마시타카?','어서 오세요. 어디가 불편하세요?'),[L('頭が痛いです','아타마가 이타이데스','머리가 아파요'),L('風邪薬をください','카제구스리오 쿠다사이','감기약 주세요')]],
    [L('何かお探しですか？','나니카 오사가시데스카?','뭐 찾으세요?'),[L('胃薬はありますか','이구스리와 아리마스카','소화제 있어요?'),L('熱があります','네츠가 아리마스','열이 나요')]]]],
+ ['shp','🛍','쇼핑·면세',[[L('いらっしゃいませ。何かお探しですか？','이랏샤이마세. 나니카 오사가시데스카?','어서 오세요. 뭐 찾으세요?'),[L('見ているだけです','미테이루 다케데스','그냥 구경하는 거예요'),L('これのMサイズはありますか','코레노 에무사이즈와 아리마스카','이거 M 사이즈 있어요?')]],
+   [L('免税になさいますか？','멘제-니 나사이마스카?','면세로 해 드릴까요?'),[OK1,L('パスポートです','파스포-토데스','여권 여기요')]]]],
  ['road','🗺','길 묻기',[[L('どうしましたか？何かお探しですか？','도-시마시타카? 나니카 오사가시데스카?','무슨 일이에요? 뭐 찾으세요?'),[L('駅はどこですか','에키와 도코데스카','역이 어디예요?'),L('浅草寺に行きたいです','센소-지니 이키타이데스','센소지에 가고 싶어요')]]]]
 ];
 window.__chat={CSC:CSC};
-var CH=null,CMAX=5;
+var CH=null,CMAX=4;
 function lineHtml(l,who,cls){return '<div class="cl'+(cls?' '+cls:'')+'"><div class="who2">'+who+'</div><div class="pr2">'+esc(l.pron)+'</div><div class="ko2">'+esc(l.ko)+'</div><div class="ja2 jp">'+esc(l.ja)+'</div></div>'}
 function chatStop(){CH=null;$('chatBox').hidden=true;$('chatGo').textContent='🤖 제미나이 선생님과 대화 — 점원이 말을 걸어요';try{synth&&synth.cancel()}catch(e){}}
 window.CHAT_STOP=function(){if(CH||!$('chatBox').hidden)chatStop()};
@@ -681,13 +688,13 @@ function chatShow(say){if(!CH)return;var c=CH,box=$('chatBox');
   box.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){speak(c.hints[+b.dataset.h].ja)}});
   $('chEnd').onclick=chatPick;
   $('chType').onclick=function(){typedBox($('chOut'),function(list){var t=$('chOut').querySelector('.typed');if(t)t.parentNode.remove();chatSend({text:list[0]})},'typed')};
-  $('chMic').onclick=function(){var mic=this,tok=c.tok;
+  $('chMic').onclick=function(){if(recordWav.stop){recordWav.stop();return}var mic=this,tok=c.tok;
     recordWav(mic,function(b64,reset){if(CH!==c||c.tok!==tok){reset();return}mic.textContent='🤖 선생님이 듣는 중…';chatSend({audio:b64,mime:'audio/wav'},reset)},
-      function(why){typedBox($('chOut'),function(list){var t=$('chOut').querySelector('.typed');if(t)t.parentNode.remove();chatSend({text:list[0]})},why)})};
+      function(why){typedBox($('chOut'),function(list){var t=$('chOut').querySelector('.typed');if(t)t.parentNode.remove();chatSend({text:list[0]})},why)},true)};
   if(say)speak(c.line.ja);
 }
 function chatSend(ans,reset){var c=CH;if(!c)return;var tok=c.tok;
-  var body={mode:'chat',scene:c.sc[2],clerk:{ja:c.line.ja,ko:c.line.ko},history:c.hist.slice(-4)};
+  var body={mode:'chat',scene:c.sc[2],turn:c.turn,clerk:{ja:c.line.ja,ko:c.line.ko},history:c.hist.slice(-4)};
   if(ans.audio){body.audio=ans.audio;body.mime=ans.mime}else body.text=ans.text;
   var out=$('chOut');if(!ans.audio)out.innerHTML='<div class="muted">🤖 선생님이 보는 중…</div>';
   fetch(STT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -695,16 +702,16 @@ function chatSend(ans,reset){var c=CH;if(!c)return;var tok=c.tok;
     .then(function(j){reset&&reset();if(CH!==c||c.tok!==tok)return;chatGot(j)})
     .catch(function(){reset&&reset();if(CH!==c)return;$('chOut').innerHTML='<div class="res ng" style="font-weight:700">🤖 선생님 서버에 연결을 못 했어요. 잠시 뒤 다시 🎤 를 눌러 주세요.</div>'})}
 function chatGot(j){var c=CH,out=$('chOut'),heard=j.heard||'';
-  var head='<div class="res '+(j.ok?'ok':'ng')+'"><div class="h">'+(j.ok?'✅ 통했어요!':'🔁 다시 해 봐요')+'</div>'+(heard?'<div class="muted">들린 말: <span class="jp">'+esc(heard)+'</span></div>':'')+'<div>'+esc(j.fix_ko||'')+'</div></div>';
+  var head='<div class="res '+(j.ok?'ok':'retry')+'"><div class="h">'+(j.ok?'✅ 통했어요!':'🔁 다시 해 봐요')+'</div>'+(heard?'<div class="muted">들린 말: <span class="jp">'+esc(heard)+'</span>'+(j.heard_pron&&j.heard_pron!==heard?' ('+esc(j.heard_pron)+')':'')+'</div>':'')+'<div>'+esc(j.fix_ko||'')+'</div></div>';
   chatRec(c.sc[0],j.ok);
   if(j.ok){out.innerHTML=head;c.hist.push({c:c.line.ja,m:heard});setTimeout(function(){if(CH===c)chatNext(j)},1400);return}
   c.fails++;var m=j.model||{ja:'',pron:'',ko:''};
-  if(c.fails>=2){out.innerHTML=head+lineHtml(m,'이렇게 말해요 — 따라 읽고 넘어가요','me')+'<button class="btn main" id="chGo" style="width:100%;margin-top:8px">다음 ▶</button>';
-    speakThen(m.ja,true,function(){});$('chGo').onclick=function(){c.hist.push({c:c.line.ja,m:m.ja});chatNext(j)};return}
-  out.innerHTML=head+lineHtml(m,'이렇게 말해요','me')+'<div class="muted" style="margin-top:6px">🔊 듣고 다시 🎤 를 눌러 대답해 보세요</div>';speak(m.ja,true)}
+  if(c.fails>=2){out.innerHTML=head+lineHtml(m,'이렇게 말해요 — 따라 읽고 넘어가요','me')+'<button class="btn sm" id="chModel" style="margin-top:6px">🔊 정답 발음 듣기</button><button class="btn main" id="chGo" style="width:100%;margin-top:8px">다음 ▶</button>';
+    speakThen(m.ja,true,function(){});$('chModel').onclick=function(){speak(m.ja,true)};$('chGo').onclick=function(){c.hist.push({c:c.line.ja,m:m.ja});chatNext(j)};return}
+  out.innerHTML=head+lineHtml(m,'이렇게 말해요','me')+'<button class="btn sm" id="chModel" style="margin-top:6px">🔊 정답 발음 듣기</button><div class="muted" style="margin-top:6px">듣고 다시 🎤 를 눌러 대답해 보세요</div>';speak(m.ja,true);$('chModel').onclick=function(){speak(m.ja,true)}}
 function chatNext(j){var c=CH;if(!c)return;c.tok={};c.fails=0;
   var n=j.next||{ja:'',pron:'',ko:''},hs=(j.hints||[]).filter(function(h){return h&&h.ja}).slice(0,2);
-  if(j.finished||c.turn>=CMAX){chatDone(n);return}
+  if(j.finished||c.turn>=CMAX||(c.turn>=3&&j.ok)){chatDone(j.finished?n:L('ありがとうございました。','아리가토-고자이마시타.','감사합니다.'));return}   // 3번째에 통과하면 끝(제미나이 명세 · 실제 서버가 안 끝낼 때가 있음)
   c.line=n;c.hints=hs.length?hs:[OK1,NO1];c.turn++;chatShow(true)}
 function chatDone(n){var c=CH;var d=mine();d.chat=d.chat||{n:0,done:{},miss:{}};d.chat.done[c.sc[0]]=(d.chat.done[c.sc[0]]||0)+1;touch();
   $('chatBox').innerHTML='<div class="row" style="justify-content:space-between"><b>'+c.sc[1]+' '+c.sc[2]+'</b><span class="cdots">'+'●'.repeat(CMAX)+'</span></div>'+(n&&n.ja?lineHtml(n,'점원'):'')+

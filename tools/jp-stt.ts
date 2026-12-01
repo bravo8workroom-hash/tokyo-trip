@@ -15,16 +15,17 @@ const TEACH = `너는 도쿄의 가게·식당·호텔·역에서 일하는 친�
 3. 손님(학습자)의 대답 오디오를 듣고, 발음·문법이 조금 틀려도 일본 점원이 뜻을 알아듣고 응대할 수 있으면 ok=true. 한국어로 말했거나, 아무 소리가 없거나, 뜻이 전혀 다르면 ok=false.
 4. fix_ko: 한국어 한 문장, 초등학생도 알아듣게. 맞으면 짧은 칭찬(예: 「좋아요! 점원이 바로 알아들어요」), 틀리면 무엇을 이렇게 말하면 된다고 알려 준다.
 5. model: 방금 점원 말에 대한 가장 쉬운 모범 대답(손님 말).
-6. next: 손님이 모범 대답처럼 말했다고 치고 이어지는 점원의 다음 말. 용무가 끝나면 마무리 인사(ありがとうございました 등)를 next에 넣고 finished=true. 한 장면은 점원 말 4번 안팎에서 끝낸다.
+6. next: 손님이 모범 대답처럼 말했다고 치고 이어지는 점원의 다음 말. [몇 번째]가 3 이상이고 ok=true이면 finished=true로 하고 마무리 인사(ありがとうございました 등)를 next에 넣는다. 용무가 일찍 끝나도 마무리 인사 + finished=true.
 7. hints: next 점원 말에 손님이 할 수 있는 짧은 대답 2개(쉬운 것부터).
 8. 모든 일본어에는 pron(한글로 소리 나는 대로, 예: 하이, 오네가이시마스)과 ko(한국어 뜻)를 단다. ja는 일본어 글자(한자는 쉬운 것만).
-9. heard: 손님 오디오에서 들린 그대로 받아쓴 글자(일본어든 한국어든). 소리가 없으면 빈 칸.`;
+9. heard: 손님 오디오에서 들린 그대로 받아쓴 글자(일본어든 한국어든). 소리가 없으면 빈 칸. heard_pron: heard의 한글 발음(heard가 한국어면 그대로).`;
 
 const LINE = { type: "OBJECT", properties: { ja: { type: "STRING" }, pron: { type: "STRING" }, ko: { type: "STRING" } }, required: ["ja", "pron", "ko"] };
 const SCHEMA = {
   type: "OBJECT",
   properties: {
     heard: { type: "STRING" },
+    heard_pron: { type: "STRING" },
     ok: { type: "BOOLEAN" },
     fix_ko: { type: "STRING" },
     model: LINE,
@@ -32,7 +33,7 @@ const SCHEMA = {
     hints: { type: "ARRAY", items: LINE },
     finished: { type: "BOOLEAN" },
   },
-  required: ["heard", "ok", "fix_ko", "model", "next", "hints", "finished"],
+  required: ["heard", "heard_pron", "ok", "fix_ko", "model", "next", "hints", "finished"],
 };
 
 function cors(origin: string | null) {
@@ -72,7 +73,7 @@ Deno.serve(async (req) => {
   } else {
     const hist = (Array.isArray(body.history) ? body.history : []).slice(-4)
       .map((x: any) => `점원: ${s(x?.c, 120)}\n손님: ${s(x?.m, 120)}`).join("\n");
-    const ask = `[장면] ${s(body.scene, 40)}\n` + (hist ? `[지금까지 대화]\n${hist}\n` : "") +
+    const ask = `[장면] ${s(body.scene, 40)}\n[몇 번째] ${Number(body.turn) || 1}\n` + (hist ? `[지금까지 대화]\n${hist}\n` : "") +
       `[방금 점원 말] ${s(body.clerk?.ja, 160)} (뜻: ${s(body.clerk?.ko, 160)})\n` +
       (hasAudio ? "[손님 대답] 아래 오디오" : `[손님 대답(글로 적음)] ${typed}`);
     const parts: any[] = [{ text: ask }];
