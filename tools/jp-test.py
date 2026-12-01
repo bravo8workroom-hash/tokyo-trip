@@ -81,7 +81,7 @@ with sync_playwright() as p:
     pg.click('#tFam'); pg.wait_for_timeout(300)
     ok('13 가족 카드 4장', pg.locator('#famBox .fc').count()==4)
     jh = pg.locator('#famBox .fc').nth(3).inner_text()
-    ok('13 지혜 카드: 시험 최근 7/10', '최근 7/10' in jh and '1번 봄' in jh and '/ 57' in jh, jh.replace('\n',' | ')[:200])
+    ok('13 지혜 카드: 시험 최근 7/10 · 문장 53(병원 뺌)', '최근 7/10' in jh and '1번 봄' in jh and '/ 53' in jh, jh.replace('\n',' | ')[:200])
     ok('13 엄마 카드: 아직 안 봄', '아직 안 봄' in pg.locator('#famBox .fc').nth(0).inner_text())
     ok('13 가족 넘침 0', ov()<=0)
     ok('14 페이지 오류 0', not errs, errs[:3])
@@ -215,5 +215,39 @@ with sync_playwright() as p:
     ok('22 가족 탭에 🤖 대화 횟수', '🤖 대화' in p4.inner_text('#famBox') and '끝낸 장면 1번' in p4.inner_text('#famBox'))
     ok('22 넘침 0 · 오류 0', p4.evaluate('document.documentElement.scrollWidth-innerWidth')<=0 and not e4, e4[:2])
     c4.close()
+    # 23 💴 값 듣기 + 아이들 병원 빼기 + 가족 카드 글자 숫자
+    c5 = b.new_context(viewport={'width':390,'height':844}); c5.route('**/cdn.jsdelivr.net/**', lambda r: r.abort()); c5.add_init_script(FAKE)
+    p5 = c5.new_page(); e5 = []; p5.on('pageerror', lambda e: e5.append(str(e)))
+    p5.goto(BASE + 'study.html'); p5.wait_for_timeout(500)
+    y = p5.evaluate("()=>[300,600,800,1000,3000,8000,1280,4,14,104,9990,10000,12345,23800].map(n=>__yen(n).k)")
+    want = ['さんびゃくえん','ろっぴゃくえん','はっぴゃくえん','せんえん','さんぜんえん','はっせんえん','せんにひゃくはちじゅうえん','よえん','じゅうよえん','ひゃくよえん','きゅうせんきゅうひゃくきゅうじゅうえん','いちまんえん','いちまんにせんさんびゃくよんじゅうごえん','にまんさんぜんはっぴゃくえん']
+    ok('23 값 읽기 14개(300·600·800·3000·8000·4엔 등) 맞음', y == want, [(a,b2) for a,b2 in zip(y,want) if a!=b2][:3])
+    ok('23 한글 발음', p5.evaluate("__yen(1280).p") == '센 니햐쿠 하치쥬- 엔')
+    p5.click('[data-w=dad]'); p5.click('#tabs [data-t=study]'); p5.click('#priceGo'); p5.wait_for_timeout(200)
+    opts = p5.evaluate("[...document.querySelectorAll('#pOpt [data-n]')].map(b=>+b.dataset.n)")
+    said = p5.evaluate("window.__lastSpeak||''")
+    ok('23 보기 4개 · 서로 다름 · 점원 말 소리', len(opts)==4 and len(set(opts))==4 and 'えん' in said, (opts, said))
+    right = 0
+    for i in range(6):
+        n = p5.evaluate("(()=>{const s=window.__lastSpeak||'';const o=[...document.querySelectorAll('#pOpt [data-n]')].map(b=>+b.dataset.n);return o.find(x=>s.includes(__yen(x).k.replace(/えん$/,'')+'えん'))})()")
+        p5.click(f'#pOpt [data-n="{n}"]'); p5.wait_for_timeout(100)
+        right += 1 if '맞았어요' in p5.inner_text('#pOut') else 0
+        p5.click('#pNx'); p5.wait_for_timeout(100)
+    ok('23 들린 값 고르면 맞음 6/6 · 5연속이면 보통으로', right == 6 and p5.get_attribute('#pLv button.on','data-v') == '1', (right, p5.get_attribute('#pLv button.on','data-v')))
+    n = p5.evaluate("(()=>{const s=window.__lastSpeak||'';const o=[...document.querySelectorAll('#pOpt [data-n]')].map(b=>+b.dataset.n);return o.find(x=>!s.includes(__yen(x).k))})()")
+    p5.click(f'#pOpt [data-n="{n}"]'); p5.wait_for_timeout(100)
+    ok('23 틀리면 한 번 더 기회', '한 번 더' in p5.inner_text('#pOut'))
+    p5.click('#chatGo'); ok('23 대화 열면 값 듣기 닫힘', p5.locator('#priceBox').is_hidden())
+    p5.click('#chatGo')
+    kid = {}
+    for w in ['mom','js','jh']:
+        p5.click(f'[data-w={w}]'); p5.wait_for_timeout(150); kid[w] = p5.locator('#scn [data-s=cli]').count()
+    ok('23 병원 장면 = 엄마만 보임, 준선·지혜 안 보임', kid == {'mom':1,'js':0,'jh':0}, kid)
+    p5.click('[data-w=mom]'); p5.click('#scn [data-s=cli]'); p5.click('[data-w=jh]'); p5.wait_for_timeout(150)
+    ok('23 엄마가 병원 보다가 지혜로 바꾸면 복습으로', p5.get_attribute('#scn button.on','data-s') == 'rev' and p5.locator('#phList [data-p^=cli]').count() == 0)
+    p5.click('#tabs [data-t=fam]'); p5.wait_for_timeout(200); ft = p5.inner_text('#famBox')
+    ok('23 가족 카드 글자 숫자(undefined 없음) · 값 듣기 줄', 'undefined' not in ft and '💴 값 듣기' in ft, ft[:80])
+    ok('23 오류 0 · 넘침 0', not e5 and p5.evaluate('document.documentElement.scrollWidth-innerWidth') <= 0, e5[:2])
+    c5.close()
     b.close()
 print(json.dumps({'pass':sum(1 for _,c in R if c),'total':len(R)}))
