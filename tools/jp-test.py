@@ -15,7 +15,7 @@ window.webkitSpeechRecognition=FakeSR; window.SpeechRecognition=FakeSR;
 try{Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true})}catch(e){}
 """
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     ctx = b.new_context(viewport={'width':390,'height':844}, device_scale_factor=2)
     ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
     ctx.add_init_script(FAKE)
@@ -128,10 +128,37 @@ with sync_playwright() as p:
         ok('20 앱 안 안내 띠 보임', p2.locator('#micBan').count()==1 and '마이크' in p2.inner_text('#micBan'))
         ok('20 오류 0 · 넘침 0', not e2 and p2.evaluate('document.documentElement.scrollWidth-innerWidth')<=0, e2[:2])
         c2.close()
-    c3 = b.new_context(viewport={'width':390,'height':844}); c3.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
-    c3.add_init_script("delete window.webkitSpeechRecognition; delete window.SpeechRecognition; window.webkitSpeechRecognition=undefined; window.SpeechRecognition=undefined;")
-    p3 = c3.new_page(); p3.goto(BASE + 'study.html'); p3.wait_for_timeout(500)
-    ok('20 인식 없는 브라우저 → 크롬·사파리 안내', p3.locator('#micBan').count()==1 and '크롬' in p3.inner_text('#micBan'))
-    c3.close()
+    # 21 인식 없는 브라우저 / 인식 서비스 막힘 → 녹음(가짜 마이크) → 받아쓰기 서버(가짜 응답) → 같은 채점
+    import base64
+    for kind, init in [('인식 없음', "delete window.webkitSpeechRecognition; delete window.SpeechRecognition; window.webkitSpeechRecognition=undefined; window.SpeechRecognition=undefined;"),
+                       ('서비스 막힘', FAKE + "window.__sayErr='service-not-allowed';")]:
+        c3 = b.new_context(viewport={'width':390,'height':844}, permissions=['microphone']); c3.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
+        # 가짜 마이크 = 1.5초 「아—」 뒤 조용 (말하고 멈춤 흉내)
+        c3.add_init_script(init + """;navigator.mediaDevices.getUserMedia=async()=>{const ac=new AudioContext();await ac.resume();const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0.5;o.connect(g);const d=ac.createMediaStreamDestination();g.connect(d);o.start();setTimeout(()=>{g.gain.value=0},1500);return d.stream};""")
+        sent = []; mode = {'v': 'ok'}
+        def stt(r):
+            if r.request.method == 'OPTIONS': return r.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type'}, body='ok')
+            sent.append(json.loads(r.request.post_data or '{}'))
+            if mode['v'] == 'ok': r.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*'}, content_type='application/json', body=json.dumps({'text':'はい、観光です'}))
+            else: r.fulfill(status=503, headers={'Access-Control-Allow-Origin':'*'}, content_type='application/json', body='{"error":"no-key"}')
+        c3.route('**/functions/v1/jp-stt', stt)
+        p3 = c3.new_page(); e3 = []; p3.on('pageerror', lambda e: e3.append(str(e)))
+        p3.goto(BASE + 'study.html'); p3.wait_for_timeout(500)
+        if kind == '인식 없음': ok('20 인식 없는 브라우저 → 안내 띠 없음(녹음으로 됨)', p3.locator('#micBan').count()==0)
+        p3.click('[data-w=js]'); p3.click('#tabs [data-t=study]')
+        p3.locator('[data-p=air1] [data-mic]').click()
+        try: p3.wait_for_function("document.querySelector('[data-p=air1] .out').innerText.includes('맞았어요')", timeout=15000); good = True
+        except Exception: good = False
+        a = sent[0] if sent else {}
+        raw = base64.b64decode(a.get('audio','')) if a.get('audio') else b''
+        ok(f'21 {kind} → 녹음 받아쓰기로 맞음', good, p3.inner_text('[data-p=air1] .out')[:40])
+        ok(f'21 {kind} 보낸 소리 = wav 16kHz · 크기 적당', raw[:4]==b'RIFF' and raw[8:12]==b'WAVE' and int.from_bytes(raw[24:28],'little')==16000 and 20000 < len(raw) < 520000 and a.get('mime')=='audio/wav', (len(raw), a.get('mime')))
+        mode['v'] = 'down'
+        p3.locator('[data-p=air2] [data-mic]').click()
+        try: p3.wait_for_selector('[data-p=air2] .typed input', timeout=15000); fb = True
+        except Exception: fb = False
+        ok(f'21 {kind} 서버 안 될 때 → 입력칸 + 안내', fb and '받아쓰기 서버' in p3.inner_text('[data-p=air2] .out'))
+        ok(f'21 {kind} 오류 0', not e3, e3[:2])
+        c3.close()
     b.close()
 print(json.dumps({'pass':sum(1 for _,c in R if c),'total':len(R)}))

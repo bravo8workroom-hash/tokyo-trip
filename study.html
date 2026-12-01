@@ -317,31 +317,64 @@ window.__jpOutside=outsideUrl;
 function micHelp(kind){
   if(kind==='inapp')return IS_IOS?'지금은 앱 안 브라우저라 마이크가 막혀요. 오른쪽 아래(또는 위) ⋯ 를 누르고 「Safari로 열기」를 눌러 주세요.':'지금은 앱 안 브라우저라 마이크가 막혀요. 아래 「크롬으로 열기」를 눌러 주세요.';
   if(kind==='blocked')return IS_IOS?'마이크 허락이 꺼져 있어요. 주소창 왼쪽 「가가(aA)」 → 웹사이트 설정 → 마이크 → 「허용」으로 바꾼 뒤 다시 🎤 를 눌러 주세요.':'마이크 허락이 꺼져 있어요. 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → 마이크 → 「허용」으로 바꾼 뒤 다시 🎤 를 눌러 주세요.';
+  if(kind==='stt')return '받아쓰기 서버에 연결을 못 했어요. 잠시 뒤 다시 🎤 를 누르거나 아래 칸에 적어 주세요.';
   if(kind==='service')return '아이폰 받아쓰기가 꺼져 있어요. 설정 → 일반 → 키보드 → 「받아쓰기 활성화」를 켠 뒤 다시 🎤 를 눌러 주세요.';
   return IS_IOS?'이 브라우저는 말하기 인식이 안 돼요. 사파리로 열어 주세요.':'이 브라우저는 말하기 인식이 안 돼요. 크롬으로 열어 주세요.'}
 (function(){
   if(IN_APP){var o=outsideUrl();
     if(o&&!sessionStorage.getItem('jpOut')){sessionStorage.setItem('jpOut','1');try{location.href=o}catch(e){}}
     srOff=true}
-  if(IN_APP||!SR)document.addEventListener('DOMContentLoaded',banner);
-  if(document.readyState!=='loading')setTimeout(function(){if(IN_APP||!SR)banner()},0);
+  // 인식 없는 브라우저(!SR)는 이제 녹음 → 받아쓰기로 되므로 안내 띠는 앱 안 브라우저만
+  if(IN_APP)document.addEventListener('DOMContentLoaded',banner);
+  if(document.readyState!=='loading')setTimeout(function(){if(IN_APP)banner()},0);
   function banner(){if(document.getElementById('micBan'))return;var d=document.createElement('div');d.id='micBan';d.className='card';
     d.style.cssText='background:var(--accent-wash);box-shadow:0 0 0 2px var(--accent);font-weight:700';
     var o=outsideUrl();d.innerHTML='🎤 '+esc(micHelp(IN_APP?'inapp':'none'))+(o?'<div style="margin-top:8px"><a class="btn main" href="'+esc(o)+'" style="display:inline-flex;align-items:center;text-decoration:none">'+(IS_IOS?'사파리로 열기':'크롬으로 열기')+'</a></div>':'');
     var w=document.querySelector('.wrap');w.insertBefore(d,w.children[1])}
 })();
-function listen(btn,done,onFail){
-  if(srOff){onFail('none');return}
+/* ───── 녹음 → 제미나이 받아쓰기 (브라우저 인식이 안 되는 폰 · 결정 D-09) ─────
+   wav(16kHz 모노)로 녹음 → 수파베이스 함수 jp-stt(키는 서버에만) → 받아쓴 글자로 같은 채점 */
+var STT_URL='https://bpwuyrhnntlbjgkqilho.supabase.co/functions/v1/jp-stt';
+function wavB64(bufs,rate){var n=0;bufs.forEach(function(b){n+=b.length});var all=new Float32Array(n),o=0;bufs.forEach(function(b){all.set(b,o);o+=b.length});
+  var R=16000,step=rate/R,len=Math.floor(n/step),v=new DataView(new ArrayBuffer(44+len*2));
+  function w(off,s){for(var i=0;i<s.length;i++)v.setUint8(off+i,s.charCodeAt(i))}
+  w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
+  for(var i=0;i<len;i++){var a=Math.floor(i*step),b=Math.min(n,Math.floor((i+1)*step)),s=0;for(var k=a;k<b;k++)s+=all[k];s=b>a?s/(b-a):0;s=Math.max(-1,Math.min(1,s));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+  var u=new Uint8Array(v.buffer),bin='';for(var j=0;j<u.length;j+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(j,j+0x8000));return btoa(bin)}
+function recordStt(btn,done,onFail){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){onFail('none');return}
   if(synth)try{synth.cancel()}catch(e){}
-  var r;try{r=new SR()}catch(e){srOff=true;onFail('none');return}
+  var ac;try{ac=new AC();if(ac.resume)ac.resume()}catch(e){onFail('none');return}   // 아이폰: 누른 순간에 만들어야 소리가 들어옴
+  var label=btn.textContent;btn.classList.add('rec');btn.textContent='👂 듣는 중… 말하고 멈추세요';btn.disabled=true;
+  function reset(){btn.classList.remove('rec');btn.textContent=label;btn.disabled=false}
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}).then(function(st){
+    var src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,1,1),bufs=[],t0=Date.now(),spoke=0,quiet=0,end=false;
+    pr.onaudioprocess=function(e){if(end)return;var d=e.inputBuffer.getChannelData(0),s=0;bufs.push(new Float32Array(d));
+      for(var i=0;i<d.length;i++)s+=d[i]*d[i];var now=Date.now();if(Math.sqrt(s/d.length)>0.02){spoke=spoke||now;quiet=now}
+      if((spoke&&now-quiet>1200)||now-t0>7000||(!spoke&&now-t0>5000))stop()};   // 말 멈추고 1.2초 · 최대 7초 · 5초 동안 조용하면 끝
+    src.connect(pr);pr.connect(ac.destination);
+    function stop(){if(end)return;end=true;try{pr.disconnect();src.disconnect()}catch(e){}st.getTracks().forEach(function(t){t.stop()});var rate=ac.sampleRate;try{ac.close()}catch(e){}
+      if(!spoke){reset();toast('소리가 안 들렸어요. 다시 눌러 주세요');return}
+      btn.textContent='✍ 받아쓰는 중…';
+      fetch(STT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:wavB64(bufs,rate),mime:'audio/wav'})})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
+        .then(function(j){reset();if(!j.text){toast('소리가 안 들렸어요. 다시 눌러 주세요');return}done([j.text])})
+        .catch(function(){reset();onFail('stt')})}
+  },function(err){reset();try{ac.close()}catch(e){}onFail(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'blocked':'none')})
+}
+function listen(btn,done,onFail){
+  if(srOff){recordStt(btn,done,onFail);return}
+  if(synth)try{synth.cancel()}catch(e){}
+  var r;try{r=new SR()}catch(e){srOff=true;recordStt(btn,done,onFail);return}
   r.lang='ja-JP';r.interimResults=false;r.maxAlternatives=5;r.continuous=false;
   var got=false,label=btn.textContent;
   btn.classList.add('rec');btn.textContent='👂 듣는 중… 말하고 멈추세요';btn.disabled=true;
   function reset(){btn.classList.remove('rec');btn.textContent=label;btn.disabled=false}
   r.onresult=function(e){got=true;var res=e.results[0],list=[];for(var i=0;i<res.length;i++)list.push(res[i].transcript);reset();done(list)};
-  r.onerror=function(e){reset();if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){onFail(e.error==='service-not-allowed'&&IS_IOS?'service':'blocked')}else if(e.error==='no-speech'){toast('소리가 안 들렸어요. 다시 눌러 주세요')}else{toast('다시 눌러 주세요 ('+e.error+')')}};
+  r.onerror=function(e){reset();if(e.error==='service-not-allowed'||e.error==='network'||e.error==='language-not-supported'){srOff=true;recordStt(btn,done,onFail)}else if(e.error==='not-allowed'||e.error==='audio-capture'){onFail('blocked')}else if(e.error==='no-speech'){toast('소리가 안 들렸어요. 다시 눌러 주세요')}else{toast('다시 눌러 주세요 ('+e.error+')')}};
   r.onend=function(){if(!got)reset()};
-  try{r.start()}catch(e){reset();srOff=true;onFail('none')}
+  try{r.start()}catch(e){reset();srOff=true;recordStt(btn,done,onFail)}
 }
 // 마이크가 안 되는 폰: 입력칸(키보드 🎤 받아쓰기도 됨)
 function typedBox(holder,done,why){
