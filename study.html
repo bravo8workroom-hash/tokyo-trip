@@ -80,7 +80,7 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 .bar i{display:block; height:100%; background:var(--accent); border-radius:4px}
 .bar.g i{background:var(--ok)}
 /* 장면 칩 */
-.scn{display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none}
+.scn{display:flex; flex-wrap:wrap; gap:6px; padding-bottom:4px} /* 옆으로 밀기 대신 줄바꿈 — PC 마우스로 안 넘어감(사장님 12-01) */
 .scn::-webkit-scrollbar{display:none}
 .scn button{flex:0 0 auto; min-height:44px; padding:0 12px; border-radius:22px; border:0; background:var(--card-2); box-shadow:0 0 0 1px var(--line); font-weight:700; white-space:nowrap}
 .scn button.on{background:var(--ink); color:var(--ground); box-shadow:none}
