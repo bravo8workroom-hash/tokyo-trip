@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
   const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: h });
   if (req.method !== "POST") return out({ error: "POST only" }, 405);
   if (!origin || !ALLOW.some((r) => r.test(origin))) return out({ error: "origin" }, 403);
-  const key = Deno.env.get("GEMINI_API_KEY");
+  const key = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("일본어공부"); // 사장님이 「일본어공부」 이름으로 저장(12-01)
   if (!key) return out({ error: "no-key" }, 503);
   let body: { audio?: string; mime?: string };
   try { body = await req.json(); } catch { return out({ error: "json" }, 400); }
