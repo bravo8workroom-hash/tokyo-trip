@@ -114,7 +114,12 @@ with sync_playwright() as p:
       document.querySelectorAll('#kGrid [data-c]').forEach(b=>{b.click();const x=document.getElementById('kHint').textContent;if(!/→|소리/.test(x))m.push(b.dataset.c)})}));return m}""")
     ok('18 글자 142자 모두 힌트 있음', not miss, miss[:10])
     pg.click('#tabs [data-t=study]')
-    ok('19 제미나이 스킬 링크 연결', 'customize/skills/d/' in (pg.get_attribute('#gemLink','href') or ''))
+    ok('19 제미나이 단추 = 새 채팅 주소', (pg.get_attribute('#gemLink','href') or '')=='https://gemini.google.com/app')
+    ctx.grant_permissions(['clipboard-read','clipboard-write']); ctx.route('https://gemini.google.com/**', lambda r: r.fulfill(status=200, body='ok'))
+    with ctx.expect_page() as np: pg.click('#gemLink')
+    np.value.close(); pg.wait_for_timeout(300)
+    clip = pg.evaluate('navigator.clipboard.readText()')
+    ok('19 제미나이 단추 누르면 시작 문장 복사', clip.startswith('너는 도쿄의') and '지금 시작해' in clip, clip[:20])
     ok('19 페이지 오류 0 (자동 포함)', not errs, errs[:3])
     # 20 앱 안 브라우저 → 크롬·사파리로 / 인식 없는 브라우저 안내 / 마이크 막힘 안내
     for ua, want in [('Mozilla/5.0 (Linux; Android 14; SM-S911N; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 KAKAOTALK 10.4.0', 'kakaotalk://web/openExternal'),
