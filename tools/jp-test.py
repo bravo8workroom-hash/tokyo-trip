@@ -1,0 +1,95 @@
+# 여행 일본어 study.html 눌러 보기 시험 (저장소 막고 이 폰 기록만) — 사진 캡처 없음
+import sys, json
+from playwright.sync_api import sync_playwright
+BASE = sys.argv[1]
+R = []
+def ok(name, cond, extra=''):
+    R.append((name, bool(cond))); print(('PASS ' if cond else 'FAIL ') + name, extra)
+FAKE = """
+window.__say=null; window.__sayErr=null;
+class FakeSR{ constructor(){this.lang='';} start(){ const me=this; setTimeout(()=>{
+  if(window.__sayErr){ me.onerror&&me.onerror({error:window.__sayErr}); me.onend&&me.onend(); return; }
+  const alts=(window.__say||['']).map(t=>({transcript:t}));
+  me.onresult&&me.onresult({results:[alts]}); me.onend&&me.onend(); },30);} stop(){} abort(){} }
+window.webkitSpeechRecognition=FakeSR; window.SpeechRecognition=FakeSR;
+"""
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width':390,'height':844}, device_scale_factor=2)
+    ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
+    ctx.add_init_script(FAKE)
+    pg = ctx.new_page(); errs=[]
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(BASE + 'study.html'); pg.wait_for_timeout(500)
+    ov = lambda: pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+    ok('1 글자 탭 열림 · 넘침 0', ov() <= 0, ov())
+    g = pg.evaluate("""()=>{const J=__jp,P=Object.fromEntries(J.PH.map(p=>[p.id,p]));const t=(id,s)=>J.grade(P[id],[s]);
+      return {a:t('air1','はい、観光です'),b:t('air1','はいかんこうです'),c:t('air2','3日間です'),d:t('air1','ありがとう'),e:t('cvs1','袋は要りません'),f:t('eat1','4人です'),g:t('sta4','すみませんありがとうございます'),h:t('cli3','5mgです'), n:J.PH.length, sc:new Set(J.PH.map(p=>p.s)).size, empty:J.PH.filter(p=>!p.q[0]||!p.q[1]||!p.t||p.a.some(x=>!x)).length}}""")
+    ok('2 채점 정답(한자) 맞음', g['a']['ok']); ok('2 채점 히라가나로 들림 맞음', g['b']['ok']); ok('2 채점 숫자 다른 말투 맞음', g['c']['ok'])
+    ok('2 채점 엉뚱한 말 틀림', not g['d']['ok'], round(g['d']['score'],2)); ok('2 채점 한자 다름(要る) 맞음', g['e']['ok']); ok('2 4人です 맞음', g['f']['ok'])
+    ok('2 앞에 말 붙여도 맞음', g['g']['ok']); ok('2 5mg 맞음', g['h']['ok'])
+    ok('3 문장 46 · 장면 11 · 빈칸 0', g['n']==46 and g['sc']==11 and g['empty']==0, (g['n'],g['sc'],g['empty']))
+    ok('4 기본 글자 46칸', pg.locator('#kGrid .kc:not(.empty)').count()==46)
+    pg.click('#kSet button[data-v=d]'); ok('4 탁음 25칸', pg.locator('#kGrid .kc:not(.empty)').count()==25)
+    pg.click('#kSet button[data-v=b]')
+    pg.click('#kQuizBtn'); ok('5 사람 안 고르면 퀴즈 안 열림', pg.locator('#kQuiz').is_hidden())
+    pg.click('[data-w=jh]'); ok('5 지혜 고름', pg.locator('[data-w=jh].on').count()==1 and pg.evaluate("localStorage.getItem('tokyoWho')")=='지혜')
+    pg.click('#kQuizBtn')
+    for i in range(10):
+        pg.wait_for_selector('#kQuiz .qopts')
+        c = pg.evaluate("""()=>{const big=document.querySelector('#kQuiz .qbig');return big?big.textContent:window.__lastSpeak}""")
+        pg.locator(f'#kQuiz .qopts button[data-c="{c}"]').click()
+        pg.wait_for_timeout(1000)
+    txt = pg.inner_text('#kQuiz')
+    ok('6 글자 퀴즈 10/10', '10 / 10' in txt, txt[:20])
+    st = pg.evaluate("JSON.parse(localStorage.getItem('jp.jh'))")
+    ok('6 글자 기록 10개 저장', len(st['kana'])==10, len(st['kana']))
+    ok('6 한 번 맞힘은 ✓ 아님', pg.locator('#kGrid .kc.got').count()==0)
+    pg.click('#tabs [data-t=study]'); ok('7 공부 탭 넘침 0', ov()<=0, ov())
+    ok('7 공항 문장 4장', pg.locator('#phList .ph').count()==4)
+    pg.evaluate("window.__say=['はい、観光です']")
+    pg.locator('[data-p=air1] [data-mic]').click(); pg.wait_for_timeout(300)
+    ok('8 따라 말하기 맞음 표시', '맞았어요' in pg.inner_text('[data-p=air1] .out'))
+    ok('8 카드 상태 ✓ 익힘', pg.inner_text('[data-p=air1] .st')=='✓ 익힘')
+    ok('8 장면 칩 1/4', '1/4' in pg.inner_text('#scn button[data-s=air]'))
+    pg.evaluate("window.__say=['こんにちは']")
+    pg.locator('[data-p=air2] [data-mic]').click(); pg.wait_for_timeout(300)
+    o = pg.inner_text('[data-p=air2] .out')
+    ok('9 틀린 말 → 들린 말 + 정답', '조금 달라요' in o and 'こんにちは' in o and '三日間です' in o)
+    pg.evaluate("window.__sayErr='not-allowed'")
+    pg.locator('[data-p=air3] [data-mic]').click(); pg.wait_for_timeout(300)
+    ok('10 마이크 막힘 → 입력칸', pg.locator('[data-p=air3] .typed input').count()==1)
+    pg.fill('[data-p=air3] .typed input','浅草のホテルです'); pg.locator('[data-p=air3] .typed button').click()
+    ok('10 입력으로 채점 맞음', '맞았어요' in pg.inner_text('[data-p=air3] .out'))
+    pg.evaluate("window.__sayErr=null")
+    pg.click('#scn button[data-s=rev]'); first = pg.locator('#phList .ph').first.get_attribute('data-p')
+    ok('11 복습 10개 · 틀린 문장 먼저', pg.locator('#phList .ph').count()==10 and first=='air2', first)
+    pg.click('#tabs [data-t=test]'); pg.click('#tGo')
+    for i in range(10):
+        pg.wait_for_selector('#tMic')
+        q = pg.evaluate("""()=>{const t=document.querySelector('#tBox .task').textContent;return __jp.PH.filter(p=>t.includes('「'+p.t+'」'))[0].a[0]}""")
+        pg.click('#tMic'); pg.wait_for_selector('#tOut .typed input')
+        pg.fill('#tOut .typed input', q if i<7 else 'ぜんぜんちがう'); pg.locator('#tOut .typed button').click()
+        pg.wait_for_selector('#tOut .btn.main'); pg.locator('#tOut .btn.main').click()
+    t = pg.inner_text('#tBox')
+    ok('12 시험 7 / 10', '7 / 10' in t, t[:30])
+    ok('12 시험 결과 줄 10개', pg.locator('#tBox .res').count()==10)
+    ok('12 시험 넘침 0', ov()<=0)
+    pg.click('#tFam'); pg.wait_for_timeout(300)
+    ok('13 가족 카드 4장', pg.locator('#famBox .fc').count()==4)
+    jh = pg.locator('#famBox .fc').nth(3).inner_text()
+    ok('13 지혜 카드: 시험 최근 7/10', '최근 7/10' in jh and '1번 봄' in jh, jh.replace('\n',' | ')[:200])
+    ok('13 엄마 카드: 아직 안 봄', '아직 안 봄' in pg.locator('#famBox .fc').nth(0).inner_text())
+    ok('13 가족 넘침 0', ov()<=0)
+    ok('14 페이지 오류 0', not errs, errs[:3])
+    pg.set_viewport_size({'width':1280,'height':900}); pg.wait_for_timeout(200)
+    ok('15 1280 넘침 0', ov()<=0)
+    # 여행 페이지 단추
+    pg.set_viewport_size({'width':390,'height':844})
+    pg.goto(BASE + 'index.html'); pg.wait_for_timeout(500)
+    a = pg.locator('.vnav a.j')
+    ok('16 여행 페이지 「일본어 공부」 단추', a.count()==1 and a.get_attribute('href')=='study.html')
+    ok('16 여행 페이지 390 넘침 0', ov()<=0, ov())
+    bb = a.bounding_box(); ok('16 단추 높이 44 이상', bb and bb['height']>=44, bb)
+    b.close()
+print(json.dumps({'pass':sum(1 for _,c in R if c),'total':len(R)}))
