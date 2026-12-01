@@ -238,7 +238,7 @@ with sync_playwright() as p:
     ok('23 보기 4개 · 서로 다름 · 점원 말 소리', len(opts)==4 and len(set(opts))==4 and 'えん' in said, (opts, said))
     right = 0
     for i in range(6):
-        n = p5.evaluate("(()=>{const s=window.__lastSpeak||'';const o=[...document.querySelectorAll('#pOpt [data-n]')].map(b=>+b.dataset.n);return o.find(x=>s.includes(__yen(x).k.replace(/えん$/,'')+'えん'))})()")
+        n = p5.evaluate("(()=>{const s=window.__lastSpeak||'';const o=[...document.querySelectorAll('#pOpt [data-n]')].map(b=>+b.dataset.n);return o.filter(x=>s.includes(__yen(x).k)).sort((x,y)=>__yen(y).k.length-__yen(x).k.length)[0]})()")
         p5.click(f'#pOpt [data-n="{n}"]'); p5.wait_for_timeout(100)
         right += 1 if '맞았어요' in p5.inner_text('#pOut') else 0
         p5.click('#pNx'); p5.wait_for_timeout(100)
