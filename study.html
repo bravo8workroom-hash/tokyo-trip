@@ -607,7 +607,7 @@ function autoNext(){var recent=AUTO.recent;var list=PH.slice().sort(function(a,b
 function autoStop(){AUTO=null;$('autoBox').hidden=true;$('autoGo').textContent='▶ 자동 따라 하기 — 듣고 말하기 계속';try{synth&&synth.cancel()}catch(e){}renderStudy()}
 $('autoGo').onclick=function(){
   if(AUTO){autoStop();return}
-  if(!needWho())return;unlock();
+  if(!needWho())return;unlock();if(window.CHAT_STOP)CHAT_STOP();
   AUTO={tok:{},recent:[],n:0,right:0};this.textContent='⏸ 멈추기';$('autoBox').hidden=false;autoStep();
   $('autoBox').scrollIntoView({behavior:'smooth',block:'start'});
 };
@@ -660,7 +660,7 @@ window.__chat={CSC:CSC};
 var CH=null,CMAX=5;
 function lineHtml(l,who,cls){return '<div class="cl'+(cls?' '+cls:'')+'"><div class="who2">'+who+'</div><div class="pr2">'+esc(l.pron)+'</div><div class="ko2">'+esc(l.ko)+'</div><div class="ja2 jp">'+esc(l.ja)+'</div></div>'}
 function chatStop(){CH=null;$('chatBox').hidden=true;$('chatGo').textContent='🤖 제미나이 선생님과 대화 — 점원이 말을 걸어요';try{synth&&synth.cancel()}catch(e){}}
-window.CHAT_STOP=function(){if(CH)chatStop()};
+window.CHAT_STOP=function(){if(CH||!$('chatBox').hidden)chatStop()};
 $('chatGo').onclick=function(){if(CH||!$('chatBox').hidden){chatStop();return}
   if(!needWho())return;unlock();if(AUTO)autoStop();this.textContent='⏹ 대화 닫기';$('chatBox').hidden=false;chatPick();$('chatBox').scrollIntoView({behavior:'smooth',block:'start'})};
 function chatPick(){CH=null;var box=$('chatBox');
