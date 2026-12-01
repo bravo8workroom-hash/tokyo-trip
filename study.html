@@ -848,7 +848,11 @@ window.__pieces=pieces;
    하루 한도는 정해 두지 않음(사장님 12-01 「남은 할당량만큼 매일매일 비율로 계산해서 마지막날에는 용돈이 없어지게」):
    오늘 받을 수 있는 돈 = 어제까지 남은 돈 ÷ 남은 날(오늘~12/7) → 100엔 단위로 올림 · 마지막 날(12/7)은 남은 돈 전부 · 12/8 출발부터는 0.
    기록 = ME.allow:[{m:미션id, d:'YYYY-MM-DD', yen}] */
-var ALLOW={cap:5000,max:4,practice:100,chat:200,test:300,last:'2026-12-07'};
+var ALLOW={cap:5000,max:12,perDay:2,practice:0,chat:0,test:0,last:'2026-12-07'};
+/* 58판(D-17): 사장님 「총 다 각 12번 이상해야지 5000엔 되게해」 → 같은 공부 모두 12번까지 · 하루 2번까지(7일 × 2 = 14번이라 12번 가능) · 값은 아래에서 12번 기준으로 거꾸로 계산 */
+/* 57판: 한 번에 받는 돈 = 아이 공부를 전부 4번씩 다 해야 5,000엔이 되게 거꾸로 계산 (사장님 12-01 「100엔 너무 비싼거 아냐 … 뇌가 기억 안할수 없는 반복횟수를 생각해서 돈계산」)
+   무게 연습 1 · 대화 2 · 시험 3 → 1무게 값 = 5,000 ÷ (4번 × 무게 합) → 10엔 단위 올림 */
+var AW={practice:1,chat:2,test:3};
 function dnum(s){var p=s.split('-');return Math.round(Date.UTC(+p[0],p[1]-1,+p[2])/864e5)}
 function aList(d){return (d&&d.allow)||[]}
 function aSum(d,f){return aList(d).filter(f||function(){return true}).reduce(function(m,x){return m+(x.yen||0)},0)}
@@ -857,7 +861,8 @@ function aToday(d,t){t=t||today();
   var cap=after?0:left<=1?rem:Math.min(rem,Math.ceil(rem/left/100)*100),got=aSum(d,function(x){return x.d===t});
   return {cap:cap,got:got,can:Math.max(0,cap-got),rem:rem,left:left,after:after,total:aSum(d)}}
 function aCount(d,m){return aList(d).filter(function(x){return x.m===m}).length}
-function aDay(d,m,t){t=t||today();return aList(d).some(function(x){return x.m===m&&x.d===t})}
+function aDayN(d,m,t){t=t||today();return aList(d).filter(function(x){return x.m===m&&x.d===t}).length}
+function aDay(d,m,t){return aDayN(d,m,t)>=ALLOW.perDay}
 function allowGive(m,yen){
   if(!MEID||!isKid())return 0;var d=mine(),t=today();
   if(aDay(d,m,t)||aCount(d,m)>=ALLOW.max)return 0;
@@ -870,14 +875,16 @@ function allowGive(m,yen){
 function sceneDoneToday(sc){var ph=mine().ph||{},t=today(),L=PH.filter(function(p){return p.s===sc});
   return L.length>0&&L.every(function(p){var s=ph[p.id];if(!s||!s.last||!s.at)return false;var x=new Date(s.at);
     return (window.__TODAY||(x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)))===t})}
-function msnList(){
-  var kid=isKid(),okS=function(s){return kid?kidSc(s[0]):s[0]!=='cli'};
+function msnList(k){
+  var kid=k===undefined?isKid():k,okS=function(s){return kid?kidSc(s[0]):s[0]!=='cli'};
   var L=[['1단계','🔤 글자',[['kh','히라가나 퀴즈 10문제 — 8개 이상 맞히기','practice'],['kk','가타카나 퀴즈 10문제 — 8개 이상 맞히기','practice']]],
     ['2단계','💴 숫자 · 값',[['nl','📘 숫자 배우기 6단계 끝까지','practice'],['pt','💴 값 듣기 10문제 — 7개 이상 맞히기','test']]],
     ['3단계','📖 장면 문장',SC.filter(okS).map(function(s){return ['s:'+s[0],s[1]+' '+s[2]+' 문장 오늘 다 맞히기','practice']})],
     ['4단계','🤖 점원과 대화',CSC.filter(okS).map(function(s){return ['c:'+s[0],s[1]+' '+s[2]+' 대화 끝까지','chat']})],
     ['5단계','🎯 실전 시험',[['t','실전 시험 10문제 — 8개 이상 맞히기','test']]]];
   return L}
+(function(){var s=0,n=0;msnList(true).forEach(function(g){g[2].forEach(function(m){s+=AW[m[2]];n++})});var u=ALLOW.cap/(ALLOW.max*s);
+  ['practice','chat','test'].forEach(function(t){ALLOW[t]=Math.ceil(AW[t]*u/10)*10});ALLOW.n=n})();
 function renderMsn(){
   if(TAB!=='msn')return;var kid=MEID&&isKid(),d=MEID?mine():null,a=d?aToday(d):null,lastTxt=+ALLOW.last.slice(5,7)+'/'+(+ALLOW.last.slice(8));
   var h;
@@ -891,11 +898,11 @@ function renderMsn(){
        a.total>=ALLOW.cap?'<div class="res ok">🎉 '+ALLOW.cap.toLocaleString('ko-KR')+'엔 다 모았어요!</div>':
        '<div class="res" style="background:var(--point-wash)"><div class="h">오늘 더 받을 수 있는 돈 <span class="num">'+a.can.toLocaleString('ko-KR')+'엔</span></div>'+
        '<div class="note num" style="margin:4px 0 0">남은 '+a.rem.toLocaleString('ko-KR')+'엔 ÷ 남은 '+a.left+'일'+(a.left<=1?' — 오늘이 마지막 날이라 남은 돈 전부':' → 오늘 '+a.cap.toLocaleString('ko-KR')+'엔')+(a.got?' · 오늘 받음 '+a.got.toLocaleString('ko-KR')+'엔':'')+'</div></div>')+
-      '<p class="note" style="margin:8px 0 0">같은 공부는 하루 한 번, 모두 4번까지 받아요 (며칠에 나눠 되풀이해야 머리에 남아요). 오늘 못 받은 돈은 남은 날로 나눠져요 · '+lastTxt+'(출발 전날)엔 남은 돈 전부.</p>'}
+      '<p class="note" style="margin:8px 0 0"><b>'+ALLOW.n+'가지 공부를 모두 '+ALLOW.max+'번씩 해야 '+ALLOW.cap.toLocaleString('ko-KR')+'엔이 다 모여요.</b> 같은 공부는 하루 '+ALLOW.perDay+'번까지 (며칠에 나눠 되풀이해야 머리에 남아요). 오늘 못 받은 돈은 남은 날로 나눠져요 · '+lastTxt+'(출발 전날)엔 남은 돈 전부.</p>'}
   $('msnHead').innerHTML=h;
   $('msnList').innerHTML=msnList().map(function(g){
     return '<div class="card"><b>'+g[0]+' '+g[1]+'</b>'+g[2].map(function(m){var n=d?aCount(d,m[0]):0,td=d?aDay(d,m[0]):false,full=n>=ALLOW.max;
-      var st=kid?('받은 횟수 '+n+'/'+ALLOW.max+(full?' · 끝 💮':td?' · 오늘 받음 ✔ 내일 또!':'')):'연습';
+      var tn=d?aDayN(d,m[0]):0,st=kid?('받은 횟수 '+n+'/'+ALLOW.max+(full?' · 끝 💮':td?' · 오늘은 끝 ✔ 내일 또!':tn?' · 오늘 '+tn+'/'+ALLOW.perDay:'')):'연습';
       return '<div class="mrow'+(full||td?' done':'')+'"><span class="mt">'+esc(m[1])+(kid?'<span class="my">✅ 맞히면 💰 +'+ALLOW[m[2]]+'엔</span>':'')+'</span><span class="ms">'+st+'</span><button class="btn sm'+(full||td?'':' main')+'" data-go="'+m[0]+'">하기</button></div>'}).join('')+'</div>'}).join('');
 }
 $('msnList').onclick=function(e){var b=e.target.closest('[data-go]');if(!b)return;if(!needWho())return;var m=b.getAttribute('data-go');
