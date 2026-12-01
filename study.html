@@ -160,6 +160,7 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
       <button class="btn main" id="autoGo" style="flex:1 1 100%;min-height:52px;font-size:16px">▶ 자동 따라 하기 — 듣고 말하기 계속</button>
       <a class="btn" id="gemLink" target="_blank" rel="noopener" style="flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">🤖 제미나이 선생님</a>
       <button class="btn" id="liveCopy" style="flex:1 1 140px">🎙 라이브 시작 문장 복사</button>
+      <p class="note" style="flex:1 1 100%;margin:0">🤖 처음 한 번만 「스킬 추가」를 누르고, 제미나이 새 채팅에 「도쿄 일본어 연습 시작」이라고 쓰면 돼요.</p>
     </div>
     <div class="card" id="autoBox" hidden style="margin-bottom:10px;box-shadow:0 0 0 2px var(--accent)"></div>
     <div class="scn" id="scn"></div>
@@ -561,7 +562,7 @@ function autoStep(){
 
 window.AUTO_STOP=function(){if(AUTO)autoStop()};window.KA_STOP=function(){if(KA)kAutoStop()};
 /* ───── 제미나이 ───── */
-var GEM_URL='';   // 사장님이 젬 공유 링크를 주면 여기에
+var GEM_URL='https://gemini.google.com/customize/skills/d/1-sGAOMXPjZ7tgBu-SBDCWKmiVcsM6XU1?usp=sharing';   // 제미나이 스킬(옛 젬) 「도쿄-여행-일본어-선생님」 · 혜린 강 계정 · 링크 있는 누구나 (12-01)
 var LIVE='너는 도쿄의 가게·식당·호텔·역에서 일하는 친절한 일본 사람이야. 나는 일본어를 처음 배우는 한국인 여행자야. 편의점, 계산, 식당, 호텔, 역, 택시, 약국, 길 묻기 중 하나를 골라서 일본어로 짧게 먼저 말을 걸어 줘. 내가 일본어로 대답하면, 맞았는지 한국어로 아주 짧게 알려 주고, 틀리면 정답을 천천히 일본어로 말해 준 다음 다시 따라 하게 해 줘. 한 번에 한 문장만, 쉬운 말로. 내가 「다음」 하면 다른 상황으로 바꿔 줘. 지금 시작해.';
 (function(){var a=$('gemLink');if(GEM_URL){a.href=GEM_URL}else{a.removeAttribute('href');a.style.opacity='.55';a.onclick=function(){toast('젬 링크를 아직 안 넣었어요')}}})();
 $('liveCopy').onclick=function(){
@@ -607,7 +608,8 @@ window.claude.use('db').then(function(db){
     if(MEID&&dirty&&ME)fresh[MEID]=ME;          // 아직 안 올린 내 기록은 지키기
     ALL=fresh;
     if(MEID&&!dirty){if(ALL[MEID])ME=JSON.parse(JSON.stringify(ALL[MEID]));else if(ME&&(ME.days||[]).length){save()}}
-    if(TEST||KQ)renderFam();else renderAll();
+    // 공부 탭에선 문장 카드를 다시 그리지 않음 — 방금 뜬 「맞았어요」 결과가 지워지던 것
+    if(TEST||KQ)renderFam();else if(TAB==='study'){renderScn();renderFam();renderKana()}else renderAll();
   },function(){toast('저장소 연결 못 함 — 이 폰에만 기록돼요');renderFam()});
 }).catch(function(){});
 window.addEventListener('pagehide',function(){if(dirty)save()});

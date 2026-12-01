@@ -111,8 +111,8 @@ with sync_playwright() as p:
     miss = pg.evaluate("""()=>{let m=[];['h','k'].forEach(t=>['b','d'].forEach(s=>{document.querySelector('#kType [data-v='+t+']').click();document.querySelector('#kSet [data-v='+s+']').click();
       document.querySelectorAll('#kGrid [data-c]').forEach(b=>{b.click();const x=document.getElementById('kHint').textContent;if(!/→|소리/.test(x))m.push(b.dataset.c)})}));return m}""")
     ok('18 글자 142자 모두 힌트 있음', not miss, miss[:10])
-    pg.click('#tabs [data-t=study]'); pg.click('#gemLink'); pg.wait_for_timeout(200)
-    ok('19 젬 링크 없으면 안내', '젬 링크' in pg.inner_text('#toast'))
+    pg.click('#tabs [data-t=study]')
+    ok('19 제미나이 스킬 링크 연결', 'customize/skills/d/' in (pg.get_attribute('#gemLink','href') or ''))
     ok('19 페이지 오류 0 (자동 포함)', not errs, errs[:3])
     b.close()
 print(json.dumps({'pass':sum(1 for _,c in R if c),'total':len(R)}))
