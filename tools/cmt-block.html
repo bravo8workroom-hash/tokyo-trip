@@ -1,6 +1,8 @@
   <!-- 49판 2026-12-01: 「💬 댓글」 — 줄마다 💬(숫자 배지) · 누르면 그 줄 아래 펼침 · 누가(엄마·아빠·준선·지혜) · 답·해결됨 · 실시간(tokyo-db.js) · 저장 = tokyo_docs col='memo' {at,place,label,text,who,parent,done} -->
   <style>
   [data-comment-target]{position:relative; padding-right:40px}
+  /* 기존 .fcd .tl li{padding:…} 가 위 여백을 덮어 💬가 금액 위에 겹쳤음 → id 로 이김 (49b) */
+  #finalCourse [data-comment-target],#todoPage [data-comment-target],#shopPage [data-comment-target],#ledger [data-comment-target]{padding-right:40px}
   tr[data-comment-target]{padding-right:0}
   .cmb{position:absolute; top:4px; right:0; z-index:2; min-width:40px; height:40px; padding:0 6px; border:0; border-radius:999px; background:transparent; color:var(--ink-3); font:inherit; font-size:15px; line-height:1; cursor:pointer; opacity:.55; display:inline-flex; align-items:center; justify-content:center; gap:2px}
   .cmb:hover,.cmb:focus-visible{opacity:1; background:var(--card-2)}
