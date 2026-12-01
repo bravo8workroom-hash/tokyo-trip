@@ -627,7 +627,7 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   <!-- 42판 2026-12-01: ✅ 할 일 따로 · 🛍 쇼핑 리스트(인스타 연결) -->
   <div class="tile sec keep" id="todoPage">
     <h2>✅ 할 일</h2>
-    <p class="sub">체크하면 숨겨져요 · 아래 「완료 N개 보기」로 다시 볼 수 있어요</p>
+    <p class="sub">체크하면 숨겨져요 · 글자를 누르면 자세한 설명·메모 · 아래 「완료 N개 보기」로 다시 볼 수 있어요</p>
     <div class="tdb" id="c-todo">
       <h3>지금 할 일 <span id="tdCount"></span></h3>
       <ul class="tdl" id="tdList"></ul>
@@ -917,7 +917,25 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   .tdl label{display:flex; gap:12px; align-items:flex-start; min-height:40px; padding:6px 2px; cursor:pointer; font-size:14.5px; line-height:1.5; color:var(--ink)}
   .tdl input{flex:none; width:18px; height:18px; margin:3px 0 0; accent-color:var(--accent); cursor:pointer}
   .tdl li.empty{padding:6px 2px; font-size:14px; color:var(--ink-3)}
-  .tdl.dn label{color:var(--ink-3); text-decoration:line-through}
+  .tdl.dn label,.tdl.dn .tdx .t{color:var(--ink-3); text-decoration:line-through}
+  .tdr{display:flex; align-items:flex-start}
+  .tdl label.tdc{flex:none; min-height:40px; padding:6px 8px 6px 2px; gap:0}
+  .tdx{flex:1; min-width:0; display:flex; align-items:flex-start; gap:8px; min-height:40px; padding:6px 2px; border:0; background:none; font:inherit; font-size:14.5px; line-height:1.5; color:var(--ink); text-align:left; cursor:pointer; word-break:keep-all}
+  .tdx .t{flex:1; min-width:0}
+  .tdx .i{flex:none; font-size:12.5px; color:var(--ink-3); white-space:nowrap; padding-top:2px}
+  .tdd{margin:0 2px 10px 30px; padding:10px 12px; border-radius:10px; background:var(--card-2); display:flex; flex-direction:column; gap:4px}
+  .tdk{font-size:12px; font-weight:700; color:var(--ink-3)}
+  .tdv{margin:0 0 4px; font-size:13.5px; line-height:1.6; color:var(--ink-2); white-space:pre-wrap; word-break:keep-all}
+  .tdm{padding:6px 10px; border-radius:8px; background:#FFF6D6; color:#5C4300}
+  .tde{margin:0; font-size:13px; color:var(--ink-3)}
+  .tdf{display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:700; color:var(--ink-3)}
+  .tdf textarea{font:inherit; font-size:14px; line-height:1.5; border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:var(--card); color:var(--ink); resize:vertical; min-width:0; width:100%}
+  .tdbt{display:flex; gap:6px; justify-content:flex-end; margin-top:4px}
+  .tdbt button,.tded{border:0; border-radius:10px; min-height:40px; padding:4px 16px; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; background:var(--card); color:var(--ink-2); box-shadow:0 0 0 1px var(--line)}
+  .tdbt button.ok{background:var(--accent); color:#fff; box-shadow:none}
+  .tded{align-self:flex-start; margin-top:2px}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tdm{background:#3A3216; color:#F3DE9A} }
+  :root[data-theme="dark"] .tdm{background:#3A3216; color:#F3DE9A}
   .tdt{margin-top:6px; border:0; background:none; color:var(--ink-3); font:inherit; font-size:14px; font-weight:700; min-height:44px; padding:0 2px; cursor:pointer; text-decoration:underline; text-underline-offset:3px}
   .tda{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:8px}
   .tda input{font:inherit; font-size:14.5px; border:1px solid var(--line); border-radius:10px; padding:6px 12px; min-height:42px; background:var(--card); color:var(--ink); min-width:0}
@@ -949,19 +967,49 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   // 38판: 지금 할 일 — 체크하면 숨김 · 완료 N개 보기 · + 할 일 추가 (저장 = db todo/<id> {ord,text,done})
   (function(){
     var $=function(id){return document.getElementById(id)};
-    var rows=[],col=null,showDone=false;
+    var rows=[],col=null,showDone=false,openId=null,editId=null,DR={};
     try{rows=JSON.parse($('tdSeed').textContent)||[]}catch(e){rows=[]}
     function msg(t){$('tdMsg').textContent=t||''}
+    function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+    // 60판: 할 일 글자를 누르면 아래에 자세한 설명·메모가 펼쳐짐 · ✏️ 로 적고 저장 (db todo/<id> {desc,memo})
     function item(r){
-      var li=document.createElement('li');li.id='c-todo-'+r.id;li.setAttribute('data-comment-target','');
-      var lb=document.createElement('label'),cb=document.createElement('input'),sp=document.createElement('span');
-      cb.type='checkbox';cb.checked=!!r.done;sp.textContent=r.text||'';
+      var li=el('li');li.id='c-todo-'+r.id;li.setAttribute('data-comment-target','');
+      var row=el('div','tdr'),lb=el('label','tdc'),cb=el('input'),tx=el('button','tdx'),has=!!(r.desc||r.memo),op=openId===r.id;
+      cb.type='checkbox';cb.checked=!!r.done;cb.setAttribute('aria-label',(r.text||'')+' 완료');
       cb.onchange=function(){
         if(!col){cb.checked=!cb.checked;msg('저장소에 연결이 안 돼 체크가 저장 안 됐어요 — 새로고침해 주세요');return}
         var v=cb.checked;r.done=v;render();
         col.doc(r.id).update({done:v}).then(function(){msg(v?'완료 — 목록에서 숨겼어요':'다시 할 일로 돌렸어요')},function(){r.done=!v;render();msg('저장 못 했어요 — 인터넷 연결을 확인해 주세요')});
       };
-      lb.append(cb,sp);li.appendChild(lb);return li;
+      tx.type='button';tx.setAttribute('aria-expanded',op?'true':'false');
+      tx.appendChild(el('span','t',r.text||''));tx.appendChild(el('span','i',(has?'📝 ':'')+(op?'▴':'▾')));
+      tx.onclick=function(){openId=op?null:r.id;if(op)editId=null;render()};
+      lb.appendChild(cb);row.append(lb,tx);li.appendChild(row);
+      if(op){
+        var d=el('div','tdd');
+        if(editId===r.id){
+          var dr=DR[r.id]||(DR[r.id]={desc:r.desc||'',memo:r.memo||''});
+          [['desc','자세한 설명','무엇을 · 어디서 · 어떻게 (예: 공식 사이트 → 날짜 고르기 → 4명 결제)'],['memo','메모','적어 둘 것 (예: 예약번호, 누가 할지)']].forEach(function(f){
+            var lab=el('label','tdf',f[1]),ta=el('textarea');ta.rows=f[0]==='desc'?4:2;ta.placeholder=f[2];ta.value=dr[f[0]];
+            ta.oninput=function(){dr[f[0]]=ta.value};lab.appendChild(ta);d.appendChild(lab)});
+          var bt=el('div','tdbt'),cn=el('button',null,'닫기'),sv=el('button','ok','저장');cn.type=sv.type='button';
+          cn.onclick=function(){delete DR[r.id];editId=null;render()};
+          sv.onclick=function(){
+            if(!col){msg('저장소에 연결이 안 돼 저장 못 했어요 — 새로고침해 주세요');return}
+            var p={desc:dr.desc.trim(),memo:dr.memo.trim()};
+            col.doc(r.id).update(p).then(function(){Object.assign(r,p);delete DR[r.id];editId=null;render();msg('설명·메모를 저장했어요')},function(){msg('저장 못 했어요 — 인터넷 연결을 확인해 주세요')});
+          };
+          bt.append(cn,sv);d.appendChild(bt);
+        }else{
+          if(r.desc){d.appendChild(el('div','tdk','자세한 설명'));d.appendChild(el('p','tdv',r.desc))}
+          if(r.memo){d.appendChild(el('div','tdk','메모'));d.appendChild(el('p','tdv tdm',r.memo))}
+          if(!has)d.appendChild(el('p','tde','아직 적힌 설명이 없어요'));
+          var eb=el('button','tded',has?'✏️ 설명·메모 고치기':'✏️ 설명·메모 적기');eb.type='button';
+          eb.onclick=function(){editId=r.id;render()};d.appendChild(eb);
+        }
+        li.appendChild(d);
+      }
+      return li;
     }
     function render(){
       var a=rows.slice().sort(function(x,y){return (x.ord||0)-(y.ord||0)});
@@ -1110,6 +1158,39 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   </style>
 
   <div class="tile sec keep" id="ledger">
+    <!-- 60판 2026-12-01: 여행 가계부 비번 — 「0」 한 번 누르면 열림 (이 창을 닫을 때까지 기억) -->
+    <style>
+    html.lgl #ledger > :not(#lgLock){display:none!important}
+    html:not(.lgl) #lgLock{display:none}
+    #lgLock{display:flex; flex-direction:column; align-items:center; gap:10px; padding:20px 4px 8px; text-align:center}
+    #lgLock h2{font-size:18px}
+    #lgLock p{font-size:13.5px; color:var(--ink-3); margin:0}
+    #lgLock .er{min-height:20px; font-size:13.5px; font-weight:700; color:#D92D20}
+    .lgk{display:grid; grid-template-columns:repeat(3,64px); gap:10px; margin-top:4px}
+    .lgk button{height:56px; border:0; border-radius:16px; background:var(--card-2); color:var(--ink); box-shadow:0 0 0 1px var(--line); font:inherit; font-size:22px; font-weight:700; cursor:pointer; font-variant-numeric:tabular-nums}
+    .lgk button:active{background:var(--accent); color:#fff}
+    .lgk .z{grid-column:2}
+    @keyframes lgsh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+    #lgLock.sh .lgk{animation:lgsh .25s 2}
+    </style>
+    <div id="lgLock">
+      <h2>🔒 여행 가계부</h2>
+      <p>비번을 눌러 주세요</p>
+      <div class="lgk" id="lgKeys"></div>
+      <div class="er" id="lgErr" role="alert"></div>
+    </div>
+    <script>
+    (function(){
+      var H=document.documentElement,ok=false;try{ok=sessionStorage.getItem('lgOk')==='1'}catch(e){}
+      H.classList.toggle('lgl',!ok);
+      var K=document.getElementById('lgKeys'),E=document.getElementById('lgErr'),L=document.getElementById('lgLock');
+      [1,2,3,4,5,6,7,8,9,0].forEach(function(d){var b=document.createElement('button');b.type='button';b.textContent=d;if(d===0)b.className='z';
+        b.onclick=function(){
+          if(d===0){try{sessionStorage.setItem('lgOk','1')}catch(e){}E.textContent='';H.classList.remove('lgl');return}
+          E.textContent='비번이 아니에요';L.classList.remove('sh');void L.offsetWidth;L.classList.add('sh');
+        };K.appendChild(b)});
+    })();
+    </script>
     <h2>💰 도쿄 여행 가계부 <span class="sub">예산을 세우고, 쓴 돈을 바로 적기</span></h2>
     <div class="cmt">💬 <b>고칠 곳은 댓글로</b><span>줄 오른쪽 끝 💬 → 적고 「등록」 (로그인 없이 돼요) · 클로드가 고친 뒤 「✅ 고쳤어요」 답 달고 해결됨으로 접어요</span></div>
     <div class="sub">칸을 누르고 고치면 바로 저장돼요(폰·PC 같이 보임, 로그인 없이) · 엔 칸이든 원 칸이든 적으면 서로 따라 바뀜 · <span class="lg-rate">환율 100엔 = <input id="lgRate" type="number" inputmode="numeric" value="850">원</span></div>
