@@ -18,9 +18,9 @@ drop policy if exists tokyo_edit on public.tokyo_docs;
 drop policy if exists tokyo_del on public.tokyo_docs;
 create policy tokyo_read on public.tokyo_docs for select to anon, authenticated using (true);
 create policy tokyo_add  on public.tokyo_docs for insert to anon, authenticated
-  with check (col in ('ledger','ledgerMeta','shop','todo','memo'));
+  with check (col in ('ledger','ledgerMeta','shop','todo','memo','jp'));
 create policy tokyo_edit on public.tokyo_docs for update to anon, authenticated
-  using (true) with check (col in ('ledger','ledgerMeta','shop','todo','memo'));
+  using (true) with check (col in ('ledger','ledgerMeta','shop','todo','memo','jp'));
 create policy tokyo_del  on public.tokyo_docs for delete to anon, authenticated using (true);
 
 grant select, insert, update, delete on public.tokyo_docs to anon, authenticated;

@@ -453,10 +453,11 @@ a.sn{color:inherit; text-decoration:underline; text-decoration-color:var(--line)
   html:not(.vb):not(.vt):not(.vs) .vnav a.c, html.vb .vnav a.b, html.vt .vnav a.t, html.vs .vnav a.s{background:var(--accent); color:#fff; box-shadow:none}
   .vnav{display:grid; grid-template-columns:repeat(4,minmax(0,1fr))} .vnav a{min-width:0; padding:0 6px; text-align:center; word-break:keep-all}
   @media (max-width:520px){ .vnav{grid-template-columns:1fr 1fr} }
+  .vnav{grid-template-columns:repeat(5,minmax(0,1fr))} @media (max-width:520px){ .vnav{grid-template-columns:1fr 1fr} .vnav a.j{grid-column:1/-1} }
   html.vt #finalCourse, html.vs #finalCourse{display:none!important}
   html:not(.vt) #todoPage, html:not(.vs) #shopPage{display:none!important}
   </style>
-  <nav class="vnav keep"><a class="c" href="#course">🗾 여행 코스</a><a class="t" href="#todo">✅ 할 일</a><a class="s" href="#shop">🛍 쇼핑 리스트</a><a class="b" href="#yesan">💰 여행 가계부</a></nav>
+  <nav class="vnav keep"><a class="c" href="#course">🗾 여행 코스</a><a class="t" href="#todo">✅ 할 일</a><a class="s" href="#shop">🛍 쇼핑 리스트</a><a class="b" href="#yesan">💰 여행 가계부</a><a class="j" href="study.html">🗣 일본어 공부</a></nav>
   <script>
   (function(){ function v(){ var h=location.hash, H=document.documentElement; H.classList.toggle('vb', h==='#yesan'); H.classList.toggle('vt', h==='#todo'); H.classList.toggle('vs', h==='#shop'); }
     v(); addEventListener('hashchange', function(){ v(); scrollTo(0,0); }); })();
