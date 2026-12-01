@@ -18,10 +18,10 @@ with sync_playwright() as p:
     t = ''
     for i in range(10):
         pb.wait_for_timeout(1000); t = pb.locator('#famBox .fc').nth(3).inner_text()
-        if '1 / 46' in t: break
-    ok('B 새로고침 없이 지혜 문장 1/46 보임', '1 / 46' in t, t.replace('\n',' | ')[:160])
+        if '1 / 57' in t: break
+    ok('B 새로고침 없이 지혜 문장 1/57 보임', '1 / 57' in t, t.replace('\n',' | ')[:160])
     pb.reload(); pb.wait_for_timeout(2500)
-    ok('B 다시 열어도 그대로', '1 / 46' in pb.locator('#famBox .fc').nth(3).inner_text())
+    ok('B 다시 열어도 그대로', '1 / 57' in pb.locator('#famBox .fc').nth(3).inner_text())
     ok('오류 0', not errs, errs[:3])
     b.close()
 print(json.dumps({'pass':sum(R),'total':len(R)}))
