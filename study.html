@@ -100,6 +100,18 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 .ph .st.ng{background:var(--accent-wash); color:var(--accent-ink)}
 .ico{min-width:44px; min-height:44px; border:0; border-radius:12px; background:var(--card); box-shadow:0 0 0 1px var(--line); font-size:17px}
 .res{border-radius:12px; padding:10px 12px; font-size:14px}
+/* 🤖 제미나이 대화 — 한글 발음이 가장 크게(가족이 히라가나를 못 읽음) */
+.cl{background:var(--card-2); border-radius:12px; padding:10px 12px; margin-top:10px}
+.cl .who2{font-size:12px; color:var(--ink-3)}
+.cl .pr2{font-size:20px; font-weight:800; line-height:1.4; word-break:keep-all}
+.cl .ko2{font-size:14px; color:var(--ink-2); word-break:keep-all}
+.cl .ja2{font-size:13.5px; color:var(--ink-3)}
+.cl.me{background:var(--ok-wash)}
+.chint{display:flex; flex-direction:column; gap:6px; margin-top:8px}
+.chint button{display:block; width:100%; text-align:left; min-height:44px; border:0; border-radius:12px; padding:8px 12px; background:var(--point-wash); color:var(--ink)}
+.chint b{font-size:17px}
+.cdots{letter-spacing:3px; color:var(--accent)}
+.stamp{font-size:22px; font-weight:800; text-align:center; padding:14px 0}
 .res.ok{background:var(--ok-wash)}
 .res.ng{background:var(--accent-wash)}
 .res .h{font-weight:700}
@@ -158,10 +170,10 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
   <section class="pane" id="p-study" hidden>
     <div class="card row" style="gap:8px;margin-bottom:10px">
       <button class="btn main" id="autoGo" style="flex:1 1 100%;min-height:52px;font-size:16px">▶ 자동 따라 하기 — 듣고 말하기 계속</button>
-      <a class="btn" id="gemLink" target="_blank" rel="noopener" style="flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">🤖 제미나이 선생님</a>
-      <button class="btn" id="liveCopy" style="flex:1 1 140px">🎙 라이브 시작 문장 복사</button>
-      <p class="note" style="flex:1 1 100%;margin:0">🤖 누르면 시작 문장이 복사되고 제미나이 새 채팅이 열려요 → 입력칸을 길게 눌러 「붙여넣기」 → 보내기. 다른 계정으로 열리면 오른쪽 위 동그라미에서 계정을 바꿔 주세요.</p>
+      <button class="btn" id="chatGo" style="flex:1 1 100%;min-height:52px;font-size:16px">🤖 제미나이 선생님과 대화 — 점원이 말을 걸어요</button>
+      <p class="note" style="flex:1 1 100%;margin:0">🤖 장면을 고르면 제미나이가 점원이 되어 일본어로 말을 걸어요 → 🎤 로 대답하면 맞았는지 알려 주고 다음 말을 해요. 로그인·복사 없이 이 페이지에서 바로 돼요.</p>
     </div>
+    <div class="card" id="chatBox" hidden style="margin-bottom:10px;box-shadow:0 0 0 2px var(--accent)"></div>
     <div class="card" id="autoBox" hidden style="margin-bottom:10px;box-shadow:0 0 0 2px var(--accent)"></div>
     <div class="scn" id="scn"></div>
     <div class="muted" id="sInfo"></div>
@@ -317,6 +329,7 @@ window.__jpOutside=outsideUrl;
 function micHelp(kind){
   if(kind==='inapp')return IS_IOS?'지금은 앱 안 브라우저라 마이크가 막혀요. 오른쪽 아래(또는 위) ⋯ 를 누르고 「Safari로 열기」를 눌러 주세요.':'지금은 앱 안 브라우저라 마이크가 막혀요. 아래 「크롬으로 열기」를 눌러 주세요.';
   if(kind==='blocked')return IS_IOS?'마이크 허락이 꺼져 있어요. 주소창 왼쪽 「가가(aA)」 → 웹사이트 설정 → 마이크 → 「허용」으로 바꾼 뒤 다시 🎤 를 눌러 주세요.':'마이크 허락이 꺼져 있어요. 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → 마이크 → 「허용」으로 바꾼 뒤 다시 🎤 를 눌러 주세요.';
+  if(kind==='typed')return '일본어로 적어서 대답해도 돼요.';
   if(kind==='stt')return '받아쓰기 서버에 연결을 못 했어요. 잠시 뒤 다시 🎤 를 누르거나 아래 칸에 적어 주세요.';
   if(kind==='service')return '아이폰 받아쓰기가 꺼져 있어요. 설정 → 일반 → 키보드 → 「받아쓰기 활성화」를 켠 뒤 다시 🎤 를 눌러 주세요.';
   return IS_IOS?'이 브라우저는 말하기 인식이 안 돼요. 사파리로 열어 주세요.':'이 브라우저는 말하기 인식이 안 돼요. 크롬으로 열어 주세요.'}
@@ -342,6 +355,14 @@ function wavB64(bufs,rate){var n=0;bufs.forEach(function(b){n+=b.length});var al
   for(var i=0;i<len;i++){var a=Math.floor(i*step),b=Math.min(n,Math.floor((i+1)*step)),s=0;for(var k=a;k<b;k++)s+=all[k];s=b>a?s/(b-a):0;s=Math.max(-1,Math.min(1,s));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
   var u=new Uint8Array(v.buffer),bin='';for(var j=0;j<u.length;j+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(j,j+0x8000));return btoa(bin)}
 function recordStt(btn,done,onFail){
+  recordWav(btn,function(b64,reset){
+    btn.textContent='✍ 받아쓰는 중…';
+    fetch(STT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:'audio/wav'})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
+      .then(function(j){reset();if(!j.text){toast('소리가 안 들렸어요. 다시 눌러 주세요');return}done([j.text])})
+      .catch(function(){reset();onFail('stt')})},onFail)}
+/* 녹음만: 말 멈추면 wav base64 를 got(b64, reset) 으로 넘김 — 받아쓰기·🤖 대화가 같이 씀 */
+function recordWav(btn,got,onFail){
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){onFail('none');return}
   if(synth)try{synth.cancel()}catch(e){}
@@ -356,11 +377,7 @@ function recordStt(btn,done,onFail){
     src.connect(pr);pr.connect(ac.destination);
     function stop(){if(end)return;end=true;try{pr.disconnect();src.disconnect()}catch(e){}st.getTracks().forEach(function(t){t.stop()});var rate=ac.sampleRate;try{ac.close()}catch(e){}
       if(!spoke){reset();toast('소리가 안 들렸어요. 다시 눌러 주세요');return}
-      btn.textContent='✍ 받아쓰는 중…';
-      fetch(STT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:wavB64(bufs,rate),mime:'audio/wav'})})
-        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
-        .then(function(j){reset();if(!j.text){toast('소리가 안 들렸어요. 다시 눌러 주세요');return}done([j.text])})
-        .catch(function(){reset();onFail('stt')})}
+      got(wavB64(bufs,rate),reset)}
   },function(err){reset();try{ac.close()}catch(e){}onFail(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'blocked':'none')})
 }
 function listen(btn,done,onFail){
@@ -418,7 +435,7 @@ $('whoBox').onclick=function(e){var b=e.target.closest('[data-w]');if(b)setWho(b
 
 /* ───── 탭 ───── */
 var TAB='kana';
-function showTab(t){TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
+function showTab(t){TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.CHAT_STOP&&t!=='study')CHAT_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
   Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===t)});
   if(t==='fam')renderFam();if(t==='test'&&!TEST)renderTestStart();try{history.replaceState(null,'','#'+t)}catch(e){}}
 $('tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b)showTab(b.getAttribute('data-t'))};
@@ -620,19 +637,80 @@ function autoStep(){
 
 window.AUTO_STOP=function(){if(AUTO)autoStop()};window.KA_STOP=function(){if(KA)kAutoStop()};
 /* ───── 제미나이 ───── */
-// 🤖 = 시작 문장 복사 + 제미나이 새 채팅(지금 로그인한 계정) — 스킬 공유 주소는 스킬 목록만 보여서 바꿈(사장님 12-01 「스킬만 주르륵」, 결정 D-10)
-var GEM_URL='https://gemini.google.com/app';
-var LIVE='너는 도쿄의 가게·식당·호텔·역에서 일하는 친절한 일본 사람이야. 나는 일본어를 처음 배우는 한국인 여행자야. 편의점, 계산, 식당, 호텔, 역, 택시, 약국, 길 묻기 중 하나를 골라서 일본어로 짧게 먼저 말을 걸어 줘. 내가 일본어로 대답하면, 맞았는지 한국어로 아주 짧게 알려 주고, 틀리면 정답을 천천히 일본어로 말해 준 다음 다시 따라 하게 해 줘. 한 번에 한 문장만, 쉬운 말로. 내가 「다음」 하면 다른 상황으로 바꿔 줘. 지금 시작해.';
-(function(){var a=$('gemLink');a.href=GEM_URL;
-  a.onclick=function(){   // 누른 순간 복사(새 탭 열기는 링크가 그대로 함)
-    var msg=function(){toast('📋 시작 문장 복사됨 — 제미나이 입력칸에 붙여넣고 보내세요')};
-    try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(LIVE).then(msg,cp)}else cp()}catch(e){cp()}
-    function cp(){var t=document.createElement('textarea');t.value=LIVE;document.body.appendChild(t);t.select();try{document.execCommand('copy');msg()}catch(e){}t.remove()}}})();
-$('liveCopy').onclick=function(){
-  function okMsg(){toast('복사했어요 → 제미나이 앱에 붙여 넣고 🎙 라이브')}
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(LIVE).then(okMsg,fb)}else fb();
-  function fb(){var t=document.createElement('textarea');t.value=LIVE;document.body.appendChild(t);t.select();try{document.execCommand('copy');okMsg()}catch(e){toast('길게 눌러 복사해 주세요')}t.remove()}
-};
+/* 🤖 = 이 페이지 안에서 제미나이가 점원 역으로 대화 (결정 D-11 — 제미나이 앱·복사·로그인 없음)
+   첫 마디는 여기 미리 넣어 둠(0초) → 🎤 대답 녹음 → jp-stt mode:'chat' 한 번 → {heard, ok, fix_ko, model, next, hints, finished} */
+function L(ja,pron,ko){return {ja:ja,pron:pron,ko:ko}}
+var OK1=L('はい、お願いします','하이, 오네가이시마스','네, 부탁해요'),NO1=L('いいえ、大丈夫です','이이에, 다이죠부데스','아니요, 괜찮아요');
+var CSC=[
+ ['cvs','🏪','편의점',[[L('いらっしゃいませ。温めますか？','이랏샤이마세. 아타타메마스카?','어서 오세요. 데워 드릴까요?'),[OK1,NO1]],
+   [L('袋はご利用ですか？','후쿠로와 고리요-데스카?','봉투 필요하세요?'),[OK1,L('いいえ、いりません','이이에, 이리마셍','아니요, 필요 없어요')]]]],
+ ['pay','💴','계산',[[L('お支払いは現金ですか、カードですか？','오시하라이와 겡킨데스카, 카-도데스카?','현금이세요, 카드세요?'),[L('カードでお願いします','카-도데 오네가이시마스','카드로 할게요'),L('現金です','겡킨데스','현금이요')]],
+   [L('ポイントカードはお持ちですか？','포인토카-도와 오모치데스카?','포인트 카드 있으세요?'),[L('いいえ、ありません','이이에, 아리마셍','아니요, 없어요'),NO1]]]],
+ ['eat','🍜','식당',[[L('いらっしゃいませ。何名様ですか？','이랏샤이마세. 난메-사마데스카?','어서 오세요. 몇 분이세요?'),[L('四人です','요닌데스','네 명이요'),L('二人です','후타리데스','두 명이요')]],
+   [L('ご注文はお決まりですか？','고츄-몬와 오키마리데스카?','주문하시겠어요?'),[L('これをください','코레오 쿠다사이','이거 주세요'),L('もう少し待ってください','모-스코시 맛테 쿠다사이','조금만 기다려 주세요')]]]],
+ ['htl','🏨','호텔',[[L('いらっしゃいませ。チェックインですか？','이랏샤이마세. 쳇쿠인데스카?','어서 오세요. 체크인하세요?'),[L('はい、予約しています','하이, 요야쿠 시테이마스','네, 예약했어요'),OK1]],
+   [L('お名前をお願いします。','오나마에오 오네가이시마스.','성함 부탁드려요.'),[L('キムです','키무데스','김이에요'),L('これです','코레데스','이거예요(예약 화면 보여 주며)')]]]],
+ ['sta','🚃','역',[[L('何かお困りですか？','나니카 오코마리데스카?','뭐 도와드릴까요?'),[L('浅草はどこですか','아사쿠사와 도코데스카','아사쿠사 어디예요?'),L('この電車は上野に行きますか','코노 덴샤와 우에노니 이키마스카','이 전철 우에노 가요?')]]]],
+ ['taxi','🚕','택시',[[L('どちらまでですか？','도치라마데데스카?','어디로 모실까요?'),[L('このホテルまでお願いします','코노 호테루마데 오네가이시마스','이 호텔까지 부탁해요'),L('上野駅までお願いします','우에노에키마데 오네가이시마스','우에노역까지 부탁해요')]]]],
+ ['phr','💊','약국',[[L('いらっしゃいませ。どうされましたか？','이랏샤이마세. 도-사레마시타카?','어서 오세요. 어디가 불편하세요?'),[L('頭が痛いです','아타마가 이타이데스','머리가 아파요'),L('風邪薬をください','카제구스리오 쿠다사이','감기약 주세요')]],
+   [L('何かお探しですか？','나니카 오사가시데스카?','뭐 찾으세요?'),[L('胃薬はありますか','이구스리와 아리마스카','소화제 있어요?'),L('熱があります','네츠가 아리마스','열이 나요')]]]],
+ ['road','🗺','길 묻기',[[L('どうしましたか？何かお探しですか？','도-시마시타카? 나니카 오사가시데스카?','무슨 일이에요? 뭐 찾으세요?'),[L('駅はどこですか','에키와 도코데스카','역이 어디예요?'),L('浅草寺に行きたいです','센소-지니 이키타이데스','센소지에 가고 싶어요')]]]]
+];
+window.__chat={CSC:CSC};
+var CH=null,CMAX=5;
+function lineHtml(l,who,cls){return '<div class="cl'+(cls?' '+cls:'')+'"><div class="who2">'+who+'</div><div class="pr2">'+esc(l.pron)+'</div><div class="ko2">'+esc(l.ko)+'</div><div class="ja2 jp">'+esc(l.ja)+'</div></div>'}
+function chatStop(){CH=null;$('chatBox').hidden=true;$('chatGo').textContent='🤖 제미나이 선생님과 대화 — 점원이 말을 걸어요';try{synth&&synth.cancel()}catch(e){}}
+window.CHAT_STOP=function(){if(CH)chatStop()};
+$('chatGo').onclick=function(){if(CH||!$('chatBox').hidden){chatStop();return}
+  if(!needWho())return;unlock();if(AUTO)autoStop();this.textContent='⏹ 대화 닫기';$('chatBox').hidden=false;chatPick();$('chatBox').scrollIntoView({behavior:'smooth',block:'start'})};
+function chatPick(){CH=null;var box=$('chatBox');
+  box.innerHTML='<div style="font-weight:800;font-size:16px">🤖 어디서 연습할까요?</div><div class="muted" style="margin:2px 0 8px">고르면 점원이 바로 말을 걸어요</div><div class="scn" style="flex-wrap:wrap" id="chSc">'+
+    CSC.map(function(s){return '<button data-cs="'+s[0]+'">'+s[1]+' '+s[2]+'</button>'}).join('')+'<button data-cs="rnd">🎲 아무거나</button></div>';
+  box.querySelectorAll('[data-cs]').forEach(function(b){b.onclick=function(){var id=b.dataset.cs;if(id==='rnd')id=CSC[Math.floor(Math.random()*CSC.length)][0];chatStart(id)}})}
+function chatStart(id){var s=CSC.filter(function(x){return x[0]===id})[0],f=s[3][Math.floor(Math.random()*s[3].length)];
+  CH={sc:s,line:f[0],hints:f[1],hist:[],turn:1,fails:0,tok:{}};chatShow(true)}
+function chatShow(say){if(!CH)return;var c=CH,box=$('chatBox');
+  box.innerHTML='<div class="row" style="justify-content:space-between"><b>'+c.sc[1]+' '+c.sc[2]+'</b><span class="cdots" aria-label="'+c.turn+'번째">'+'●'.repeat(Math.min(c.turn,CMAX))+'○'.repeat(Math.max(0,CMAX-c.turn))+'</span></div>'+
+    lineHtml(c.line,'점원')+
+    '<div class="row" style="margin-top:8px"><button class="btn sm" id="chSay">🔊 듣기</button><button class="btn sm" id="chSlow">🐢 천천히</button><button class="btn sm" id="chHintB">💡 뭐라고 하지?</button></div>'+
+    '<div class="chint" id="chHint" hidden>'+c.hints.map(function(h,i){return '<button data-h="'+i+'"><b>'+esc(h.pron)+'</b><br><span class="muted">'+esc(h.ko)+' · <span class="jp">'+esc(h.ja)+'</span></span></button>'}).join('')+'</div>'+
+    '<div class="row" style="margin-top:10px"><button class="btn mic" id="chMic">🎤 일본어로 대답하기</button><button class="btn sm" id="chType">⌨ 적기</button><button class="btn sm" id="chEnd">다른 장면</button></div>'+
+    '<div class="out" id="chOut"></div>';
+  $('chSay').onclick=function(){speak(c.line.ja)};$('chSlow').onclick=function(){speak(c.line.ja,true)};
+  $('chHintB').onclick=function(){$('chHint').hidden=!$('chHint').hidden};
+  box.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){speak(c.hints[+b.dataset.h].ja)}});
+  $('chEnd').onclick=chatPick;
+  $('chType').onclick=function(){typedBox($('chOut'),function(list){var t=$('chOut').querySelector('.typed');if(t)t.parentNode.remove();chatSend({text:list[0]})},'typed')};
+  $('chMic').onclick=function(){var mic=this,tok=c.tok;
+    recordWav(mic,function(b64,reset){if(CH!==c||c.tok!==tok){reset();return}mic.textContent='🤖 선생님이 듣는 중…';chatSend({audio:b64,mime:'audio/wav'},reset)},
+      function(why){typedBox($('chOut'),function(list){var t=$('chOut').querySelector('.typed');if(t)t.parentNode.remove();chatSend({text:list[0]})},why)})};
+  if(say)speak(c.line.ja);
+}
+function chatSend(ans,reset){var c=CH;if(!c)return;var tok=c.tok;
+  var body={mode:'chat',scene:c.sc[2],clerk:{ja:c.line.ja,ko:c.line.ko},history:c.hist.slice(-4)};
+  if(ans.audio){body.audio=ans.audio;body.mime=ans.mime}else body.text=ans.text;
+  var out=$('chOut');if(!ans.audio)out.innerHTML='<div class="muted">🤖 선생님이 보는 중…</div>';
+  fetch(STT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){return r.json().then(function(j){if(!r.ok||!j.next)throw new Error(j.error||r.status);return j})})
+    .then(function(j){reset&&reset();if(CH!==c||c.tok!==tok)return;chatGot(j)})
+    .catch(function(){reset&&reset();if(CH!==c)return;$('chOut').innerHTML='<div class="res ng" style="font-weight:700">🤖 선생님 서버에 연결을 못 했어요. 잠시 뒤 다시 🎤 를 눌러 주세요.</div>'})}
+function chatGot(j){var c=CH,out=$('chOut'),heard=j.heard||'';
+  var head='<div class="res '+(j.ok?'ok':'ng')+'"><div class="h">'+(j.ok?'✅ 통했어요!':'🔁 다시 해 봐요')+'</div>'+(heard?'<div class="muted">들린 말: <span class="jp">'+esc(heard)+'</span></div>':'')+'<div>'+esc(j.fix_ko||'')+'</div></div>';
+  chatRec(c.sc[0],j.ok);
+  if(j.ok){out.innerHTML=head;c.hist.push({c:c.line.ja,m:heard});setTimeout(function(){if(CH===c)chatNext(j)},1400);return}
+  c.fails++;var m=j.model||{ja:'',pron:'',ko:''};
+  if(c.fails>=2){out.innerHTML=head+lineHtml(m,'이렇게 말해요 — 따라 읽고 넘어가요','me')+'<button class="btn main" id="chGo" style="width:100%;margin-top:8px">다음 ▶</button>';
+    speakThen(m.ja,true,function(){});$('chGo').onclick=function(){c.hist.push({c:c.line.ja,m:m.ja});chatNext(j)};return}
+  out.innerHTML=head+lineHtml(m,'이렇게 말해요','me')+'<div class="muted" style="margin-top:6px">🔊 듣고 다시 🎤 를 눌러 대답해 보세요</div>';speak(m.ja,true)}
+function chatNext(j){var c=CH;if(!c)return;c.tok={};c.fails=0;
+  var n=j.next||{ja:'',pron:'',ko:''},hs=(j.hints||[]).filter(function(h){return h&&h.ja}).slice(0,2);
+  if(j.finished||c.turn>=CMAX){chatDone(n);return}
+  c.line=n;c.hints=hs.length?hs:[OK1,NO1];c.turn++;chatShow(true)}
+function chatDone(n){var c=CH;var d=mine();d.chat=d.chat||{n:0,done:{},miss:{}};d.chat.done[c.sc[0]]=(d.chat.done[c.sc[0]]||0)+1;touch();
+  $('chatBox').innerHTML='<div class="row" style="justify-content:space-between"><b>'+c.sc[1]+' '+c.sc[2]+'</b><span class="cdots">'+'●'.repeat(CMAX)+'</span></div>'+(n&&n.ja?lineHtml(n,'점원'):'')+
+    '<div class="stamp">🎉 '+esc(c.sc[2])+' 성공! 도장 쾅 💮</div><div class="row"><button class="btn main" id="chAgain" style="flex:1">🔁 같은 장면 다시</button><button class="btn" id="chOther" style="flex:1">다른 장면</button></div>';
+  if(n&&n.ja)speak(n.ja);var id=c.sc[0];$('chAgain').onclick=function(){chatStart(id)};$('chOther').onclick=chatPick}
+function chatRec(sc,ok){var d=mine();d.chat=d.chat||{n:0,done:{},miss:{}};d.chat.n++;if(!ok)d.chat.miss[sc]=(d.chat.miss[sc]||0)+1;touch()}
 
 /* ───── 가족 현황 ───── */
 function fmtDay(ts){if(!ts)return '아직 안 함';var d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
@@ -645,7 +723,8 @@ function statsOf(d){
   var best=tests.reduce(function(m,t){return Math.max(m,t.score/t.total)},0),last=tests[tests.length-1];
   // 학습도 = 글자(히라+가타) 30% + 문장 70%
   var pct=Math.round(((hk+kk)/(kt*2)*0.3+learned/PH.length*0.7)*100);
-  return {hk:hk,kk:kk,kt:kt,learned:learned,tried:tried,tries:tries,tests:tests.length,best:Math.round(best*100),last:last,days:(d.days||[]).length,at:d.at,pct:pct};
+  var ch=d.chat||{},chDone=Object.keys(ch.done||{}).reduce(function(m,k){return m+(ch.done[k]||0)},0);
+  return {chat:ch.n||0,chDone:chDone,learned:learned,tried:tried,tries:tries,tests:tests.length,best:Math.round(best*100),last:last,days:(d.days||[]).length,at:d.at,pct:pct};
 }
 function line(lbl,val,max,green){var w=max?Math.round(val/max*100):0;return '<span>'+lbl+'</span><div class="bar'+(green?' g':'')+'"><i style="width:'+w+'%"></i></div><span class="v">'+val+' / '+max+'</span>'}
 function renderFam(){
@@ -654,6 +733,7 @@ function renderFam(){
     return '<div class="card fc"><h3><span>'+w.n+(w.id===MEID?' <small>(나)</small>':'')+'</span><small>마지막 공부 '+fmtDay(s.at)+'</small></h3>'+
       '<div class="row" style="margin-top:8px;align-items:baseline"><span class="pct">'+s.pct+'%</span><span class="muted">학습도 · 공부한 날 '+s.days+'일 · 따라 말하기 '+s.tries+'번</span></div>'+
       '<div class="kv">'+line('히라가나',s.hk,s.kt,true)+line('가타카나',s.kk,s.kt,true)+line('문장 익힘',s.learned,PH.length)+'</div>'+
+      '<div class="kv"><span>🤖 대화</span><span class="muted">'+s.chat+'번 대답</span><span class="v">'+(s.chDone?'끝낸 장면 '+s.chDone+'번':'아직 안 함')+'</span></div>'+
       '<div class="kv"><span>시험</span><span class="muted">'+s.tests+'번 봄</span><span class="v">'+(s.last?'최근 '+s.last.score+'/'+s.last.total+' · 최고 '+s.best+'%':'아직 안 봄')+'</span></div></div>'}).join('');
   $('famNote').textContent='학습도 = 외운 글자(30%) + 익힌 문장(70%). 문장은 마지막으로 따라 말했을 때 맞았으면 「익힘」이에요.'+(DB?'':' ⚠ 저장소에 연결 못 해서 이 폰 기록만 보여요.');
 }

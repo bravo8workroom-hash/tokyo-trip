@@ -114,12 +114,14 @@ with sync_playwright() as p:
       document.querySelectorAll('#kGrid [data-c]').forEach(b=>{b.click();const x=document.getElementById('kHint').textContent;if(!/→|소리/.test(x))m.push(b.dataset.c)})}));return m}""")
     ok('18 글자 142자 모두 힌트 있음', not miss, miss[:10])
     pg.click('#tabs [data-t=study]')
-    ok('19 제미나이 단추 = 새 채팅 주소', (pg.get_attribute('#gemLink','href') or '')=='https://gemini.google.com/app')
-    ctx.grant_permissions(['clipboard-read','clipboard-write']); ctx.route('https://gemini.google.com/**', lambda r: r.fulfill(status=200, body='ok'))
-    with ctx.expect_page() as np: pg.click('#gemLink')
-    np.value.close(); pg.wait_for_timeout(300)
-    clip = pg.evaluate('navigator.clipboard.readText()')
-    ok('19 제미나이 단추 누르면 시작 문장 복사', clip.startswith('너는 도쿄의') and '지금 시작해' in clip, clip[:20])
+    pg.click('#chatGo'); pg.wait_for_timeout(300)
+    ok('19 🤖 대화 칸 열림 · 장면 9개(🎲 포함)', pg.locator('#chatBox [data-cs]').count()==9)
+    pg.click('#chatBox [data-cs=cvs]'); pg.wait_for_timeout(200)
+    ok('19 점원 첫 마디 바로(한글 발음 크게)', len(pg.inner_text('#chatBox .cl .pr2'))>3 and pg.locator('#chMic').count()==1)
+    pg.click('#chHintB'); ok('19 💡 대답 후보 2개', pg.locator('#chHint [data-h]').count()==2 and pg.locator('#chHint').is_visible())
+    ok('19 대화 중 넘침 0', ov()<=0, ov())
+    pg.click('#chatGo'); ok('19 닫기', pg.locator('#chatBox').is_hidden())
+    ok('19 옛 복사 단추 없음', pg.locator('#gemLink').count()==0 and pg.locator('#liveCopy').count()==0)
     ok('19 페이지 오류 0 (자동 포함)', not errs, errs[:3])
     # 20 앱 안 브라우저 → 크롬·사파리로 / 인식 없는 브라우저 안내 / 마이크 막힘 안내
     for ua, want in [('Mozilla/5.0 (Linux; Android 14; SM-S911N; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 KAKAOTALK 10.4.0', 'kakaotalk://web/openExternal'),
@@ -165,5 +167,50 @@ with sync_playwright() as p:
         ok(f'21 {kind} 서버 안 될 때 → 입력칸 + 안내', fb and '받아쓰기 서버' in p3.inner_text('[data-p=air2] .out'))
         ok(f'21 {kind} 오류 0', not e3, e3[:2])
         c3.close()
+    # 22 🤖 대화: 가짜 마이크 → 녹음 → 가짜 서버(mode chat) → 맞음→다음 말 / 2번 틀림→모범 답·다음 / 끝→도장 · 서버 실패 안내
+    c4 = b.new_context(viewport={'width':390,'height':844}, permissions=['microphone']); c4.route('**/cdn.jsdelivr.net/**', lambda r: r.abort())
+    c4.add_init_script("""navigator.mediaDevices.getUserMedia=async()=>{const ac=new AudioContext();await ac.resume();const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0.5;o.connect(g);const d=ac.createMediaStreamDestination();g.connect(d);o.start();setTimeout(()=>{g.gain.value=0},1200);return d.stream};""")
+    sent4 = []; seq = [True, False, False, 'fin', 'down']
+    def L(ja): return {'ja': ja, 'pron': '하이', 'ko': '뜻'}
+    def chat(r):
+        if r.request.method == 'OPTIONS': return r.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type'}, body='ok')
+        sent4.append(json.loads(r.request.post_data or '{}')); v = seq[min(len(sent4)-1, len(seq)-1)]
+        if v == 'down': return r.fulfill(status=503, headers={'Access-Control-Allow-Origin':'*'}, content_type='application/json', body='{"error":"no-key"}')
+        body = {'heard':'はい、お願いします','ok': v is True or v=='fin','fix_ko':'좋아요','model':L('はい、お願いします'),'next':L('次の言葉%d' % len(sent4)),'hints':[L('はい'),L('いいえ')],'finished': v=='fin'}
+        r.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*'}, content_type='application/json', body=json.dumps(body))
+    c4.route('**/functions/v1/jp-stt', chat)
+    p4 = c4.new_page(); e4 = []; p4.on('pageerror', lambda e: e4.append(str(e)))
+    p4.goto(BASE + 'study.html'); p4.wait_for_timeout(500)
+    p4.click('[data-w=jh]'); p4.click('#tabs [data-t=study]'); p4.click('#chatGo'); p4.click('#chatBox [data-cs=pay]')
+    first = p4.inner_text('#chatBox .cl .ja2')
+    p4.click('#chMic')
+    try: p4.wait_for_function("document.querySelector('#chatBox .cl .ja2') && document.querySelector('#chatBox .cl .ja2').innerText.includes('次の言葉1')", timeout=15000); g1 = True
+    except Exception: g1 = False
+    a = sent4[0] if sent4 else {}
+    raw = base64.b64decode(a.get('audio','')) if a.get('audio') else b''
+    ok('22 맞음 → 점원 다음 말로 넘어감', g1, p4.inner_text('#chatBox')[:60])
+    ok('22 보낸 것 = mode chat · 장면 · 점원 말 · wav', a.get('mode')=='chat' and a.get('scene')=='계산' and a.get('clerk',{}).get('ja')==first and raw[:4]==b'RIFF', (a.get('scene'), len(raw)))
+    ok('22 진행 점 2번째', p4.inner_text('#chatBox .cdots').startswith('●●'))
+    p4.click('#chMic'); p4.wait_for_function("document.getElementById('chOut').innerText.includes('다시 해 봐요')", timeout=15000)
+    ok('22 1번 틀림 → 모범 답 + 다시', p4.locator('#chOut .cl.me').count()==1 and p4.locator('#chGo').count()==0)
+    p4.click('#chMic')
+    try: p4.wait_for_selector('#chGo', timeout=15000); g2 = True
+    except Exception: g2 = False
+    ok('22 2번 틀림 → 따라 읽고 「다음 ▶」', g2)
+    p4.click('#chGo'); p4.wait_for_timeout(200)
+    ok('22 다음 ▶ → 점원 다음 말 + 기록에 이전 대화', '次の言葉3' in p4.inner_text('#chatBox .cl .ja2'))
+    p4.click('#chMic')
+    try: p4.wait_for_selector('#chatBox .stamp', timeout=15000); g3 = True
+    except Exception: g3 = False
+    ok('22 끝 → 도장', g3)
+    ok('22 history 넘김(최근 대화 글만)', len(sent4)>=4 and len(sent4[3].get('history',[]))==2 and all('audio' not in h for h in sent4[3].get('history',[])), sent4[3].get('history') if len(sent4)>3 else None)
+    p4.click('#chAgain'); p4.click('#chMic')
+    try: p4.wait_for_function("document.getElementById('chOut').innerText.includes('서버에 연결을 못')", timeout=15000); g4 = True
+    except Exception: g4 = False
+    ok('22 서버 안 될 때 안내', g4)
+    p4.click('#tabs [data-t=fam]'); p4.wait_for_timeout(300)
+    ok('22 가족 탭에 🤖 대화 횟수', '🤖 대화' in p4.inner_text('#famBox') and '끝낸 장면 1번' in p4.inner_text('#famBox'))
+    ok('22 넘침 0 · 오류 0', p4.evaluate('document.documentElement.scrollWidth-innerWidth')<=0 and not e4, e4[:2])
+    c4.close()
     b.close()
 print(json.dumps({'pass':sum(1 for _,c in R if c),'total':len(R)}))
