@@ -1,0 +1,22 @@
+.env
+*.env
+*.env.txt
+node_modules/
+.venv/
+__pycache__/
+
+# D-195 (2026-11-27) work photos/videos/audio stay on the PC in C:projects_작업중 — only the app folders below may add new ones
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.heic
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+# 페이지에 실제로 쓰는 사진(위키 공용·가게 사진 15장)
+!ph/*.jpg
