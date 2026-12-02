@@ -233,3 +233,218 @@ GUIDE.tips = [
     {h:'도쿄역 과자는 오전에', b:'뉴욕 퍼펙트 치즈 등 인기 과자는 오전에 자주 매진 — 우리 코스엔 도쿄역이 없어 공항 면세점(도쿄바나나·로이스)이 현실적.', src:[['트립닷컴 쇼핑리스트','https://kr.trip.com/blog/tokyo-shopping-list/'],['여행 페이지 코스 3일 차','index.html#course']]}
   ]}
 ];
+
+/* ===== 66판 (2026-12-02 밤) — 🏬 가게별 쇼핑 · 🌅 아침·장보기 · 📅 일정 따라 =====
+   사장님 「돈키호테 30 · 피규어·장난감 10 · 무인양품 · GU · 유니클로 30씩 · 아침 맛집 · 마트 장보기 3곳 이상 · 일정 따라 근처 연결」
+   shop = donki·toy·muji·gu·uq · p = 출처에 적힌 값 그대로(없으면 빈칸) · who = 여·남·키즈 · meat = 고기 들어감(한국 반입 안 됨)
+   collab = 협업 상품(시기마다 바뀜) · src = 실제로 읽은 글만 */
+Object.assign(S, {
+  HOL:['홀라플라이 돈키호테 쇼핑리스트(2025-03)','https://esim.holafly.com/ko/travel-tips/japan-don-quijote-shopping-list/'],
+  LJD:['LIVE JAPAN 돈키호테 화장품 10선(2026)','https://livejapan.com/ko/article-a0005789/'],
+  JWM:['Japan Web Magazine 무인양품 가이드(2026-10)','https://jw-webmagazine.com/tips/muji-japan-shopping-guide-what-to-buy/'],
+  MJ49:['MATCHA 무인양품 추천 49(2026-10)','https://matcha-jp.com/jp/27790'],
+  JWG:['Japan Web Magazine GU 가이드(2026-10)','https://jw-webmagazine.com/tips/best-things-to-buy-in-gu'],
+  NLG:['ねとらぼ GU 패디드 파카(2025 겨울 상품)','https://nlab.itmedia.co.jp/research/articles/4056177/'],
+  JWU:['Japan Web Magazine 유니클로 가이드(2026-11)','https://jw-webmagazine.com/tips/best-things-to-buy-in-uniqlo-japan/'],
+  B321:['beauty321 일본 유니클로 추천 15(2026-11)','https://www.beauty321.com/post/73638'],
+  FJT:['FUN JAPAN 도쿄 토이쇼 2025','https://www.fun-japan.jp/ko/articles/14250'],
+  TBA:['타베로그 아사쿠사 모닝 30(2025-02)','https://tabelog.com/matome/28024/'],
+  TBK:['타베로그 쿠라마에 아침 카페 8(2018)','https://tabelog.com/matome/11466/'],
+  TKU:['トクバイ 쿠라마에역 밤늦게 여는 마트','https://tokubai.co.jp/transit/rail_lines/station_groups/6426/opening_hour/overnight_opening'],
+  MAF:['농식품부 휴대 축산물 검역(2026-07)','https://www.mafra.go.kr/bbs/home/792/578526/artclView.do']
+});
+
+/* 가게 칩 — where = 일정에 있는 매장 · maps = 일정 근처 매장 지도 검색 [이름, 검색어] */
+GUIDE.shopCats = [
+  {k:'donki', l:'🐧 돈키호테', where:'📅 2일 차 19:30 돈키호테 아사쿠사점 (코스 · 면세 카운터)', maps:[['아사쿠사점','ドン・キホーテ 浅草店']]},
+  {k:'toy', l:'🧸 피규어·장난감', where:'📅 1일 차 15:30 야마시로야(우에노) · 2일 차 12:10 키디랜드(하라주쿠) · 14:00 시부야 파르코 6층 (닌텐도·포켓몬센터)', maps:[['야마시로야','ヤマシロヤ 上野'],['키디랜드','キデイランド 原宿店']]},
+  {k:'muji', l:'🏷 무인양품', where:'코스에 따로 없음 — 지나가는 동네 매장 지도', maps:[['우에노','無印良品 上野'],['하라주쿠','無印良品 原宿'],['시부야','無印良品 渋谷']]},
+  {k:'gu', l:'👖 GU', where:'코스에 따로 없음 — 지나가는 동네 매장 지도', maps:[['우에노','GU 上野'],['하라주쿠','GU 原宿'],['시부야','GU 渋谷']]},
+  {k:'uq', l:'👕 유니클로', where:'코스에 따로 없음 — 지나가는 동네 매장 지도', maps:[['우에노','ユニクロ 上野'],['하라주쿠','ユニクロ 原宿'],['시부야','ユニクロ 渋谷']]}
+];
+
+/* 🏬 가게별 130 — 돈키호테 30 · 장난감 10 · 무인양품 30 · GU 30 · 유니클로 30 */
+GUIDE.shops = [
+  // 🐧 돈키호테 30 — 약 8 · 화장품 15 · 먹을 것 7
+  {id:'dq01',shop:'donki',n:'파브론 골드 A',jp:'パブロンゴールドA',why:'종합 감기약 — 초기 감기·콧물·기침·목 아픔',src:[S.HOL]},
+  {id:'dq02',shop:'donki',n:'카베진 코와 알파',jp:'キャベジンコーワα',why:'위장약 — 속 쓰림·소화 불량',src:[S.HOL]},
+  {id:'dq03',shop:'donki',n:'오타이산',jp:'太田胃散',why:'국민 소화제 — 더부룩할 때',src:[S.HOL]},
+  {id:'dq04',shop:'donki',n:'샤론파스',jp:'サロンパス',why:'파스 — 근육통·어깨 결림 (쿨·핫)',src:[S.HOL]},
+  {id:'dq05',shop:'donki',n:'메구리즘 스팀 아이마스크',jp:'めぐりズム',why:'눈 피로·숙면 — 따뜻한 수면 안대',src:[S.HOL]},
+  {id:'dq06',shop:'donki',n:'이브 진통제',jp:'イブ',why:'두통·생리통 — 빠르고 순한 진통제',src:[S.HOL]},
+  {id:'dq07',shop:'donki',n:'로이히 츠보코 동전파스',jp:'ロイヒつぼ膏',why:'동전 모양 핫파스 — 혈액순환',src:[S.HOL]},
+  {id:'dq08',shop:'donki',n:'스토파 설사약',jp:'ストッパ',why:'효과가 빠른 설사약 — 여행 비상약',src:[S.HOL]},
+  {id:'dq09',shop:'donki',n:'사보리노 메가샷 나이트 마스크',jp:'サボリーノ',p:'2,530엔',why:'자기 전 붙이는 시트 마스크 — 요즘 주목',src:[S.LJD]},
+  {id:'dq10',shop:'donki',n:'신비 메소드 더마 세럼',jp:'SHIMBI METHOD',p:'3,520엔',why:'바쿠치올·레티놀 유도체 세럼',src:[S.LJD]},
+  {id:'dq11',shop:'donki',n:'더 리포 비타민C 딥 캡슐',jp:'ロート THE LYPO',p:'3,240엔',why:'로토 제약 비타민C 캡슐',src:[S.LJD]},
+  {id:'dq12',shop:'donki',n:'히로인 메이크 롱앤컬 마스카라',jp:'ヒロインメイク',p:'1,320엔',why:'번지지 않는 필름 마스카라',src:[S.LJD]},
+  {id:'dq13',shop:'donki',n:'VT 미니 레드 리들 S',jp:'VT',p:'979엔',why:'돈키호테 한정',src:[S.LJD]},
+  {id:'dq14',shop:'donki',n:'케아나 나데시코 쌀 마스크',jp:'毛穴撫子 お米のマスク',p:'715엔',why:'돈코스 어워드 2025 가을·겨울 「세계가 사랑한」 1위',src:[S.LJD]},
+  {id:'dq15',shop:'donki',n:'퀄리티 퍼스트 VC100 마스크',jp:'クオリティファースト',p:'770엔',why:'같은 어워드 2위',src:[S.LJD]},
+  {id:'dq16',shop:'donki',n:'피노 헤어 마스크',jp:'フィーノ',why:'같은 어워드 3위 — 손상모 트리트먼트',src:[S.LJD]},
+  {id:'dq17',shop:'donki',n:'케아나 나데시코 쌀 팩',jp:'毛穴撫子 お米のパック',p:'1,375엔',why:'같은 어워드 4위',src:[S.LJD]},
+  {id:'dq18',shop:'donki',n:'비오레 UV 아쿠아 리치 워터리 에센스',jp:'ビオレUV アクアリッチ',p:'968엔',why:'같은 어워드 5위 — 매일 바르는 선크림',src:[S.LJD,S.HOL]},
+  {id:'dq19',shop:'donki',n:'퍼펙트 휩 폼클렌징',jp:'パーフェクトホイップ',why:'쫀쫀한 거품 세안제',src:[S.HOL]},
+  {id:'dq20',shop:'donki',n:'시루콧토 화장솜',jp:'シルコット',why:'스킨·팩용 화장솜',src:[S.HOL]},
+  {id:'dq21',shop:'donki',n:'세잔느 메이크업 베이스',jp:'セザンヌ',why:'싼 값에 톤업·자외선 차단',src:[S.HOL]},
+  {id:'dq22',shop:'donki',n:'캔메이크 립 틴트',jp:'キャンメイク',why:'지속력 좋은 립 틴트',src:[S.HOL]},
+  {id:'dq23',shop:'donki',n:'케이트 아이섀도',jp:'ケイト',why:'한국에 없는 색이 많음',src:[S.HOL]},
+  {id:'dq24',shop:'donki',n:'킷캣 (말차 등 일본 맛)',jp:'キットカット',why:'선물용 — 일본에만 있는 맛',src:[S.HOL]},
+  {id:'dq25',shop:'donki',n:'모리나가 베이크 치즈',jp:'ベイク',why:'겉은 바삭 속은 촉촉한 진한 치즈 과자',src:[S.HOL]},
+  {id:'dq26',shop:'donki',n:'훈와리 메이진 콩가루 모찌',jp:'ふんわり名人 きなこ餅',why:'입에서 녹는 콩가루 과자',src:[S.HOL]},
+  {id:'dq27',shop:'donki',n:'이치란 라멘 (집에서 끓이는 것)',jp:'一蘭',why:'이치란 맛을 집에서',src:[S.HOL]},
+  {id:'dq28',shop:'donki',n:'바몬드 카레 · 골든 카레',jp:'バーモントカレー',why:'일본 가정식 카레 고형 루',src:[S.HOL]},
+  {id:'dq29',shop:'donki',n:'나가타니엔 오차즈케',jp:'永谷園 お茶づけ海苔',why:'밥에 뿌리고 뜨거운 물만 — 간단한 아침',src:[S.HOL]},
+  {id:'dq30',shop:'donki',n:'후리카케',jp:'ふりかけ',why:'밥에 뿌려 먹는 — 맛 종류가 많음',src:[S.HOL]},
+
+  // 🧸 피규어·장난감 10
+  {id:'ty01',shop:'toy',n:'다마고치 파라다이스',jp:'たまごっちパラダイス',why:'옛날 다마고치가 새 기능으로 다시 나옴',where:'장난감 가게 — 야마시로야·키디랜드에서 찾아보기(재고는 매장마다)',kid:true,src:[S.FJT]},
+  {id:'ty02',shop:'toy',n:'베이블레이드 X',jp:'BEYBLADE X',why:'2023년부터 나온 4세대 팽이 — 아이들 대결',where:'장난감 가게 — 야마시로야·키디랜드에서 찾아보기',kid:true,src:[S.FJT]},
+  {id:'ty03',shop:'toy',n:'리카짱 × 산리오 콜라보',jp:'リカちゃん×サンリオ',why:'토이쇼 2025에서 아이 눈길을 끈 인형',where:'장난감 가게 — 야마시로야·키디랜드에서 찾아보기',kid:true,src:[S.FJT]},
+  {id:'ty04',shop:'toy',n:'리카짱 × 명탐정 코난',jp:'リカちゃん×名探偵コナン',why:'같은 콜라보 시리즈',where:'장난감 가게 — 야마시로야·키디랜드에서 찾아보기',kid:true,src:[S.FJT]},
+  {id:'ty05',shop:'toy',n:'프린트 카메라 프리카',jp:'PRINT CAMERA Purika',why:'찍으면 바로 인쇄되는 아이 카메라',where:'장난감 가게 — 야마시로야에서 찾아보기',kid:true,src:[S.FJT]},
+  {id:'ty06',shop:'toy',n:'부타민톤',jp:'ブタミントン',why:'쇼와·헤이세이 때 장난감이 다시 나온 것',where:'장난감 가게 — 야마시로야에서 찾아보기',kid:true,src:[S.FJT]},
+  {id:'ty07',shop:'toy',n:'건담 프라모델 (건프라)',jp:'ガンプラ',why:'어른·아이 같이 만드는 조립 모형',where:'장난감 가게 프라모델 층',src:[S.FJT,S.TSK]},
+  {id:'ty08',shop:'toy',n:'닌텐도 도쿄 한정 굿즈',jp:'Nintendo TOKYO',why:'닌텐도 공식 매장 굿즈',where:'📅 2일 차 14:00 시부야 파르코 6층',src:[S.TSK,S.CRS]},
+  {id:'ty09',shop:'toy',n:'포켓몬 카드 · 포켓몬 굿즈',jp:'ポケモンセンター',why:'포켓몬센터 공식 상품',where:'📅 2일 차 14:00 시부야 파르코 6층 포켓몬센터',kid:true,src:[S.CRS]},
+  {id:'ty10',shop:'toy',n:'가챠 (캡슐 토이)',jp:'ガチャ',why:'동전 넣고 돌리는 미니 피규어 — 아이 용돈으로',where:'📅 1일 차 15:30 야마시로야 · 가챠 매장',kid:true,src:[S.FJG,S.CRS]},
+
+  // 🏷 무인양품 30 — 먹을 것 11 · 화장품 6 · 생활·여행 13
+  {id:'mj01',shop:'muji',n:'버터치킨 카레',jp:'素材を生かしたカレー バターチキン',p:'¥390',why:'2025년 무인양품 전체 판매 1위 · 순한 맛(2辛)',meat:true,src:[S.JWM,S.MJ49,S.MAF]},
+  {id:'mj02',shop:'muji',n:'밥에 붓는 팔보채',jp:'ごはんにかける 八宝菜',p:'¥350',why:'재료 9가지 덮밥 소스',meat:true,src:[S.JWM,S.MAF]},
+  {id:'mj03',shop:'muji',n:'토마토 조림 함박스테이크',jp:'素材を生かした トマトの煮込みハンバーグ',p:'¥390',why:'일본식 함박 — 호텔에서 데워 먹기',meat:true,src:[S.JWM,S.MAF]},
+  {id:'mj04',shop:'muji',n:'돈지루 (돼지고기 된장국) 4인분',jp:'素材を生かした味噌汁 豚汁',p:'¥450',why:'뜨거운 물만 부으면 됨',meat:true,src:[S.JWM,S.MAF]},
+  {id:'mj05',shop:'muji',n:'숙성 건면 라멘 해산물 간장 2인분',jp:'生麺を熟成乾燥させたラーメン 魚介しょうゆ',p:'¥390',why:'생면을 말린 라멘 — 수프에 닭기름',src:[S.JWM]},
+  {id:'mj06',shop:'muji',n:'발효버터 바움쿠헨',jp:'不揃い 発酵バターバウム',p:'¥190',why:'싸고 가벼운 간식 — 「不揃い」 시리즈',src:[S.JWM,S.MJ49]},
+  {id:'mj07',shop:'muji',n:'화이트초코 딸기',jp:'不揃い ホワイトチョコがけいちご',p:'¥420',why:'매장 앞에 늘 있는 대표 간식',src:[S.JWM,S.MJ49]},
+  {id:'mj08',shop:'muji',n:'얼그레이 초코 딸기',jp:'不揃い アールグレイチョコがけいちご',why:'홍차 향 초코 딸기',src:[S.MJ49]},
+  {id:'mj09',shop:'muji',n:'이모켄피 (고구마 스틱)',jp:'芋けんぴ',p:'¥130',why:'설탕 입힌 바삭한 고구마 과자',src:[S.JWM,S.MJ49]},
+  {id:'mj10',shop:'muji',n:'소금 센베이',jp:'塩せんべい',p:'¥450',why:'단 걸 안 좋아하는 사람 선물',src:[S.JWM]},
+  {id:'mj11',shop:'muji',n:'초코 양갱',jp:'備蓄おやつ チョコようかん',p:'¥950',why:'오래 두고 먹는 초코 양갱',src:[S.JWM]},
+  {id:'mj12',shop:'muji',n:'발효 도입 미용액',jp:'発酵導入美容液',p:'¥1,990 (50mL)',why:'세안 뒤 처음 바르는 인기 미용액',src:[S.JWM,S.MJ49]},
+  {id:'mj13',shop:'muji',n:'발효 도입 화장액',jp:'発酵導入化粧液',p:'¥1,590',why:'같은 발효 시리즈 화장수',src:[S.JWM]},
+  {id:'mj14',shop:'muji',n:'전신용 미스트 (피부의 천연수)',jp:'肌の天然水 全身用ミスト',p:'¥690',why:'몸 전체에 뿌리는 보습 미스트',src:[S.JWM]},
+  {id:'mj15',shop:'muji',n:'마일드 젤 클렌징 대용량',jp:'マイルドジェルクレンジング',p:'¥850 (220g)',why:'순한 젤 클렌징',src:[S.JWM,S.MJ49]},
+  {id:'mj16',shop:'muji',n:'립 에센스 핑크',jp:'リップエッセンス ピンク',p:'¥890',why:'촉촉한 립 에센스',src:[S.JWM]},
+  {id:'mj17',shop:'muji',n:'세안 겸용 시트 마스크',jp:'洗顔もできるすっきりマスク',p:'¥1,290 (30장)',why:'세안도 되는 시트 마스크',src:[S.JWM]},
+  {id:'mj18',shop:'muji',n:'젤잉크 볼펜 (노크식)',jp:'さらさら描けるゲルインキボールペン ノック式',p:'¥120',why:'2025년 무인양품 문구 판매 1위',src:[S.JWM]},
+  {id:'mj19',shop:'muji',n:'더블링 노트 A5',jp:'植林木ペーパー ダブルリングノート',p:'¥150',why:'싼 무지 노트',src:[S.JWM]},
+  {id:'mj20',shop:'muji',n:'발 모양 직각 양말',jp:'足なり直角靴下',why:'뒤꿈치가 90도라 안 벗겨짐',src:[S.JWM,S.MJ49]},
+  {id:'mj21',shop:'muji',n:'여권 케이스 (투명 포켓)',jp:'ポリエステル パスポートケース クリアポケット付',p:'¥2,290',why:'여권·카드·표를 한곳에',src:[S.JWM]},
+  {id:'mj22',shop:'muji',n:'압축 정리 케이스',jp:'再生ポリエステル仕分けケース 圧縮タイプ',p:'¥1,690',why:'옷 부피를 줄여 캐리어 정리',src:[S.JWM]},
+  {id:'mj23',shop:'muji',n:'실리콘 식별 밴드',jp:'シリコーン識別バンド',p:'¥390',why:'내 물건 표시용 밴드',src:[S.JWM]},
+  {id:'mj24',shop:'muji',n:'실리콘 멀티 밴드',jp:'シリコーン マルチバンド',p:'¥290',why:'봉지 입구·전선 묶기',src:[S.JWM,S.MJ49]},
+  {id:'mj25',shop:'muji',n:'물 없는 샴푸',jp:'水のいらないシャンプー',p:'¥890',why:'물 없이 쓰는 샴푸',src:[S.JWM]},
+  {id:'mj26',shop:'muji',n:'트래블 S자 고리',jp:'トラベルS字フック',why:'숙소 욕실·옷장에 짐 걸기',src:[S.MJ49]},
+  {id:'mj27',shop:'muji',n:'걸어 쓰는 세면 파우치',jp:'ポリエステル 吊るして使える洗面用具ケース',why:'좁은 호텔 욕실에 걸어 두기',src:[S.MJ49]},
+  {id:'mj28',shop:'muji',n:'벚나무 팔각 젓가락',jp:'和桜 八角箸',p:'¥790',why:'선물하기 좋은 일본 젓가락',src:[S.JWM]},
+  {id:'mj29',shop:'muji',n:'옻칠 나무 도시락',jp:'木製 漆塗り弁当箱',p:'¥3,900',why:'옻칠한 나무 도시락',src:[S.JWM]},
+  {id:'mj30',shop:'muji',n:'대나무 찜기',jp:'竹材 蒸篭',p:'¥2,380 (몸통+뚜껑)',why:'몸통·뚜껑 따로 팔아요 — 둘 다 사기',src:[S.JWM]},
+
+  // 👖 GU 30 — 2026 가을 신상 14 · 늘 파는 것 3 · 겨울 겉옷 1 · 캐릭터 협업 12
+  {id:'gu01',shop:'gu',n:'소프트 시어 크루넥 T',jp:'GU',who:'여',p:'¥990',why:'1,000엔 안 되는 겹쳐 입는 티',src:[S.JWG]},
+  {id:'gu02',shop:'gu',n:'3D 배럴 진',jp:'GU',who:'여·남',p:'¥2,990',why:'GU 대표 둥근 실루엣 청바지',src:[S.JWG]},
+  {id:'gu03',shop:'gu',n:'퍼피 터치 니트 폴로 카디건',jp:'GU',who:'여',p:'¥2,990',why:'카라 달린 보들보들 카디건',src:[S.JWG]},
+  {id:'gu04',shop:'gu',n:'턱 와이드 팬츠',jp:'GU',who:'여',p:'¥2,990',why:'앞 주름 와이드 바지',src:[S.JWG]},
+  {id:'gu05',shop:'gu',n:'개더 발레 스니커즈',jp:'GU',who:'여',p:'¥2,990',why:'발레 슈즈 모양 운동화',src:[S.JWG]},
+  {id:'gu06',shop:'gu',n:'소프트 코튼 크루넥 T',jp:'GU',who:'남',p:'¥1,290',why:'색깔별로 여러 장 사기 좋은 면 티',src:[S.JWG]},
+  {id:'gu07',shop:'gu',n:'스무스 스웨트 3D 배럴 팬츠',jp:'GU',who:'남',p:'¥2,990',why:'편한 스웨트 바지',src:[S.JWG]},
+  {id:'gu08',shop:'gu',n:'퍼피 터치 니트 헨리넥 스웨터',jp:'GU',who:'남',p:'¥2,990',why:'단추 목선 니트',src:[S.JWG]},
+  {id:'gu09',shop:'gu',n:'스웨트 라운지 세트',jp:'GU',who:'남',p:'¥2,990',why:'호텔에서 입는 위아래 세트',src:[S.JWG]},
+  {id:'gu10',shop:'gu',n:'키즈 3D 배럴 진',jp:'GU',who:'키즈',p:'¥1,990',why:'움직이기 편한 아이 청바지',kid:true,src:[S.JWG]},
+  {id:'gu11',shop:'gu',n:'헤비웨이트 스웨트 집업 후디',jp:'GU',who:'키즈·틴',p:'¥2,990',why:'학교·여행에 걸치기',kid:true,src:[S.JWG]},
+  {id:'gu12',shop:'gu',n:'퍼프 스웨트 카고 배럴 팬츠',jp:'GU',who:'키즈',p:'¥1,990',why:'주머니 많은 아이 바지',kid:true,src:[S.JWG]},
+  {id:'gu13',shop:'gu',n:'키즈 코튼 포켓 T',jp:'GU',who:'키즈',p:'¥990',why:'금방 크는 아이 — 여러 장',kid:true,src:[S.JWG]},
+  {id:'gu14',shop:'gu',n:'플리츠 랩 미니 스커트 (속바지)',jp:'GU',who:'키즈',p:'¥1,990',why:'속바지가 있어 뛰어놀기 편함',kid:true,src:[S.JWG]},
+  {id:'gu15',shop:'gu',n:'웜 시리즈 발열 내의',jp:'GU',why:'얇은데 따뜻한 겨울 속옷 — 12월 도쿄 아침 8~10°',src:[S.JWG]},
+  {id:'gu16',shop:'gu',n:'니트 · 카디건',jp:'GU',p:'¥1,990~2,990',why:'가을·겨울에 종류가 가장 많음',src:[S.JWG]},
+  {id:'gu17',shop:'gu',n:'신발 · 가방 · 머플러 · 양말',jp:'GU',why:'싼 선물용 소품',src:[S.JWG]},
+  {id:'gu18',shop:'gu',n:'웜 패디드 파카',jp:'ウォームパデッドパーカ',p:'4,990엔',why:'「해마다 산다」는 후기 — 바람 막고 물 튕기는 솜 점퍼',src:[S.NLG]},
+  {id:'gu19',shop:'gu',n:'치이카와 그래픽 T',jp:'GU × ちいかわ',p:'1,290엔',why:'캐릭터 협업',collab:true,src:[S.JWG]},
+  {id:'gu20',shop:'gu',n:'치이카와 셔츠',jp:'GU × ちいかわ',p:'2,290엔',why:'캐릭터 협업',collab:true,src:[S.JWG]},
+  {id:'gu21',shop:'gu',n:'치이카와 파자마',jp:'GU × ちいかわ',p:'2,990엔',why:'캐릭터 협업 잠옷',collab:true,kid:true,src:[S.JWG]},
+  {id:'gu22',shop:'gu',n:'치이카와 양말 · 소품',jp:'GU × ちいかわ',p:'390~1,990엔',why:'캐릭터 협업',collab:true,src:[S.JWG]},
+  {id:'gu23',shop:'gu',n:'커비 키즈 그래픽 스웻셔츠',jp:'GU × 星のカービィ',who:'키즈',p:'1,990엔',why:'캐릭터 협업',collab:true,kid:true,src:[S.JWG]},
+  {id:'gu24',shop:'gu',n:'커비 키즈 스웨트 후디',jp:'GU × 星のカービィ',who:'키즈',p:'2,290엔',why:'캐릭터 협업',collab:true,kid:true,src:[S.JWG]},
+  {id:'gu25',shop:'gu',n:'커비 케이블 니트 조끼',jp:'GU × 星のカービィ',who:'여',p:'2,290엔',why:'캐릭터 협업',collab:true,src:[S.JWG]},
+  {id:'gu26',shop:'gu',n:'해리포터 스웨트 파카',jp:'GU × ハリー・ポッター',who:'여',p:'2,990엔',why:'캐릭터 협업',collab:true,src:[S.JWG]},
+  {id:'gu27',shop:'gu',n:'해리포터 키즈 자카드 스웨터',jp:'GU × ハリー・ポッター',who:'키즈',p:'2,290엔',why:'캐릭터 협업',collab:true,kid:true,src:[S.JWG]},
+  {id:'gu28',shop:'gu',n:'포켓몬 하프집 플리스',jp:'GU × ポケモン',p:'¥2,990',why:'캐릭터 협업',collab:true,src:[S.JWG]},
+  {id:'gu29',shop:'gu',n:'포켓몬 풀집 니트 재킷',jp:'GU × ポケモン',p:'¥4,990',why:'캐릭터 협업',collab:true,src:[S.JWG]},
+  {id:'gu30',shop:'gu',n:'포켓몬 키즈 스웨트 풀오버',jp:'GU × ポケモン',who:'키즈',p:'¥1,990',why:'캐릭터 협업',collab:true,kid:true,src:[S.JWG]},
+
+  // 👕 유니클로 30 — 늘 잘 팔리는 것 7 · 2026 가을 신상 14 · 대만 여행자 추천 9
+  {id:'uq01',shop:'uq',n:'히트텍 이너',jp:'ヒートテック',p:'¥1,290~',why:'얇은데 따뜻한 속옷 — 12월 필수',src:[S.JWU]},
+  {id:'uq02',shop:'uq',n:'울트라 라이트 다운 · 퍼프테크 재킷',jp:'ウルトラライトダウン',p:'¥6,990~7,990',why:'가볍고 따뜻한 점퍼',src:[S.JWU]},
+  {id:'uq03',shop:'uq',n:'캐시미어 스웨터',jp:'カシミヤ',p:'¥10,900~',why:'캐시미어 니트',src:[S.JWU,S.B321]},
+  {id:'uq04',shop:'uq',n:'스웨트 풀오버 후디',jp:'UNIQLO',p:'¥3,990~4,990',why:'늘 잘 팔리는 후드티',src:[S.JWU]},
+  {id:'uq05',shop:'uq',n:'라운드 미니 숄더백',jp:'ラウンドミニショルダーバッグ',p:'¥1,500',why:'가볍고 많이 들어가는 베스트셀러 가방',src:[S.JWU]},
+  {id:'uq06',shop:'uq',n:'UT 그래픽 티 (애니·캐릭터)',jp:'UT',p:'¥1,500~1,990',why:'일본 애니·게임 그림 티',kid:true,src:[S.JWU]},
+  {id:'uq07',shop:'uq',n:'50컬러 양말',jp:'UNIQLO',p:'¥290~390',why:'50가지 색 양말',src:[S.JWU]},
+  {id:'uq08',shop:'uq',n:'립 헨리넥 T',jp:'UNIQLO',who:'여',p:'¥1,990',why:'단독으로도 겹쳐서도',src:[S.JWU]},
+  {id:'uq09',shop:'uq',n:'배기 커브 진',jp:'UNIQLO',who:'여',p:'¥4,990',why:'요즘 가장 인기 있는 둥근 청바지',src:[S.JWU]},
+  {id:'uq10',shop:'uq',n:'후드 립 T',jp:'UNIQLO',who:'여',p:'¥1,990',why:'몸에 붙는 후드 티',src:[S.JWU]},
+  {id:'uq11',shop:'uq',n:'저지 배럴 레그 팬츠',jp:'UNIQLO',who:'여',p:'¥4,990',why:'편한 저지 소재 둥근 바지',src:[S.JWU]},
+  {id:'uq12',shop:'uq',n:'스마트 이지 팬츠',jp:'UNIQLO',who:'여',p:'¥3,990',why:'오래 걸어도 편한 허리',src:[S.JWU]},
+  {id:'uq13',shop:'uq',n:'와플 헨리넥 T',jp:'UNIQLO',who:'남',p:'¥1,990',why:'와플 짜임이라 조금 더 따뜻',src:[S.JWU]},
+  {id:'uq14',shop:'uq',n:'스웨트 와이드 팬츠',jp:'UNIQLO',who:'남',p:'¥3,990',why:'조거보다 덜 운동복 같은 바지',src:[S.JWU]},
+  {id:'uq15',shop:'uq',n:'스웨트 풀집 파카',jp:'UNIQLO',who:'남',p:'¥4,990',why:'쌀쌀한 아침에 걸치기',src:[S.JWU]},
+  {id:'uq16',shop:'uq',n:'감도(KANDO) 팬츠',jp:'感動パンツ',who:'남',p:'¥3,990',why:'가볍고 잘 늘어나 관광에 편함',src:[S.JWU]},
+  {id:'uq17',shop:'uq',n:'에어리즘 코튼 크루넥 T',jp:'エアリズム',who:'남',p:'¥1,990',why:'면 같은데 빨리 마름',src:[S.JWU]},
+  {id:'uq18',shop:'uq',n:'키즈 드라이 스웨트 팬츠',jp:'UNIQLO',who:'키즈',p:'¥1,990',why:'잘 뛰는 아이용, 빨리 마름',kid:true,src:[S.JWU]},
+  {id:'uq19',shop:'uq',n:'키즈 배럴 레그 진',jp:'UNIQLO',who:'키즈',p:'¥2,490',why:'어른 유행 청바지 아이 버전',kid:true,src:[S.JWU]},
+  {id:'uq20',shop:'uq',n:'키즈 파자마',jp:'UNIQLO',who:'키즈',p:'¥2,490',why:'귀여운 무늬, 빨기 쉬움',kid:true,src:[S.JWU]},
+  {id:'uq21',shop:'uq',n:'키즈 레깅스',jp:'UNIQLO',who:'키즈',p:'¥790',why:'싸서 색깔별로',kid:true,src:[S.JWU]},
+  {id:'uq22',shop:'uq',n:'퍼프테크 경량 조끼',jp:'パフテック',p:'¥4,990',why:'가볍고 따뜻한 조끼',src:[S.B321]},
+  {id:'uq23',shop:'uq',n:'코듀로이 숏 재킷',jp:'UNIQLO',p:'¥6,990',why:'대만 여행자 추천 2위',src:[S.B321]},
+  {id:'uq24',shop:'uq',n:'UNIQLO : C 울 블렌드 해링턴 재킷',jp:'UNIQLO : C',p:'¥6,990',why:'UNIQLO : C 라인 재킷',src:[S.B321]},
+  {id:'uq25',shop:'uq',n:'3D 메리노 블렌드 립 폴로',jp:'UNIQLO',p:'¥3,990',why:'메리노 울 폴로 니트',src:[S.B321]},
+  {id:'uq26',shop:'uq',n:'히트텍 담요 (싱글)',jp:'ヒートテック 毛布',p:'¥4,990',why:'집에서 덮는 히트텍 담요',src:[S.B321]},
+  {id:'uq27',shop:'uq',n:'캐시미어 머플러',jp:'カシミヤ',p:'¥5,990',why:'캐시미어 머플러',src:[S.B321]},
+  {id:'uq28',shop:'uq',n:'와이어리스 브라 (3D 서포트)',jp:'ワイヤレスブラ',who:'여',p:'¥2,490',why:'와이어 없는 편한 속옷',src:[S.B321]},
+  {id:'uq29',shop:'uq',n:'니트 코쿤 팬츠',jp:'UNIQLO',who:'여',p:'¥3,990',why:'니트 소재 둥근 바지',src:[S.B321]},
+  {id:'uq30',shop:'uq',n:'히트텍 U넥 브라톱',jp:'ヒートテック ブラトップ',who:'여',p:'¥2,990',why:'일본 한정으로 소개된 것',src:[S.B321]}
+];
+
+/* 🌅 아침 · 🛒 장보기 — kind am = 아침 가게 · mart = 장봐서 먹기 (호텔 = 토세이 호텔 코코네 아사쿠사 쿠라마에) */
+GUIDE.am = [
+  {id:'am01',kind:'am',n:'카페 하레쿠라',jp:'Cafe 晴蔵',r:'sensoji',open:'7:00~',what:'서비스 모닝 — 그날 수프·음료 세트',st:'아사쿠사 쪽 (🗺 지도 확인)',src:[S.TBA]},
+  {id:'am02',kind:'am',n:'카리브',jp:'CARIB',r:'sensoji',open:'7:00~',what:'토스트·샐러드·삶은 달걀 모닝 세트 (펠리칸 식빵)',st:'아사쿠사',src:[S.TBA]},
+  {id:'am03',kind:'am',n:'이치마루이치',jp:'ICHI MARU ICHI',r:'kura',open:'7:00~',what:'에그 베네딕트',st:'다와라마치 · 아고라 플레이스 호텔 1층 (台東区寿)',src:[S.TBA]},
+  {id:'am04',kind:'am',n:'페브러리 카페',jp:'FEBRUARY CAFE',r:'kura',open:'8시대 · 아침 빵 세트는 11시까지',what:'펠리칸 빵 치즈 토스트 세트',st:'쿠라마에역 걸어서 5분 (고마가타)',src:[S.TBA,S.TBK]},
+  {id:'am05',kind:'am',n:'스케로쿠 다이너',jp:'スケロク ダイナー',r:'sensoji',open:'8:00~',what:'같은 건물 3층 빵집의 갓 구운 빵',st:'아사쿠사역 북쪽 출구 · 스미다강 쪽',src:[S.TBA]},
+  {id:'am06',kind:'am',n:'페브즈 커피 & 스콘',jp:'フェブズ コーヒー&スコーン',r:'sensoji',open:'8:00~',what:'직접 볶은 커피·스콘 모닝 세트',st:'센소지 뒤 우마미치 교차로',src:[S.TBA]},
+  {id:'am07',kind:'am',n:'푸글렌 아사쿠사',jp:'フグレン ASAKUSA',r:'sensoji',open:'8시대',what:'노르웨이 커피 카페',st:'아사쿠사',src:[S.TBA]},
+  {id:'mk01',kind:'mart',n:'라이프 신오카치마치점',jp:'ライフ 新御徒町店',r:'kura',open:'9:30~24:00',what:'밤 12시까지 — 반찬·과일 사서 호텔에서',st:'쿠라마에역 약 600m',src:[S.TKU]},
+  {id:'mk02',kind:'mart',n:'서밋 료고쿠 이시하라점',jp:'サミット 両国石原店',r:'kura',open:'9:00~24:00',what:'밤 12시까지 여는 슈퍼',st:'쿠라마에역 약 700m (강 건너)',src:[S.TKU]},
+  {id:'mk03',kind:'mart',n:'세이유 아사쿠사 ROX 식품관',jp:'西友 浅草ROX食品館',r:'sensoji',open:'24시간',what:'24시간 — 3일 차 이른 아침에도 열려 있음',st:'TX 아사쿠사역 걸어서 1분 · ROX 지하 1층',src:[S.LJM]},
+  {id:'mk04',kind:'mart',n:'마이바스켓 가미나리몬 2초메점',jp:'まいばすけっと 雷門2丁目店',r:'sensoji',open:'7:00~24:00',what:'작은 슈퍼 — 아침 7시부터',st:'가미나리몬 근처',src:[S.LJM]},
+  {id:'mk05',kind:'mart',n:'마루에츠 히가시우에노점',jp:'マルエツ 東上野店',r:'ueno',open:'24시간',what:'24시간 슈퍼 — 우에노 쪽',st:'쿠라마에역 약 1.4km',src:[S.TKU]}
+];
+
+/* 📅 일정 따라 — 코스 줄(c = index.html id)마다 근처 것을 이어 줌
+   r = 근처 권역 · k = 보여 줄 탭(eats·sights·buys·marts) · am = 아침·장보기 줄 · shop = 가게별 칩 · tip = 한 줄 도움말 */
+GUIDE.plan = [
+  {d:'1일 차 · 12/8(화)', s:[
+    {c:'c-d1-1300',t:'13:00',x:'점심 (아사쿠사)',r:['sensoji','kura'],k:['eats']},
+    {c:'c-d1-1400',t:'14:00',x:'가미나리몬 · 나카미세 · 센소지',r:['sensoji'],k:['sights','buys','marts']},
+    {c:'c-d1-1530',t:'15:30',x:'야마시로야 · 아메요코',r:['ueno'],k:['buys','marts','sights'],shop:'toy'},
+    {c:'c-d1-1730',t:'17:30',x:'이른 저녁 (우에노)',r:['ueno'],k:['eats']},
+    {c:'c-d1-1900',t:'19:00',x:'체크인 · 휴식',am:['mk01','mk02','mk04'],tip:'내일 아침거리는 오늘 밤 장보기로'}
+  ]},
+  {d:'2일 차 · 12/9(수)', s:[
+    {c:'c-d2-0830',t:'08:30',x:'조식',am:['am03','am04','am01','am02','am05','am06','am07'],tip:'아침 카페는 7시부터 — 호텔 가까운 곳이 위에'},
+    {c:'c-d2-1020',t:'10:20',x:'메이지진구',r:['harajuku'],k:['sights']},
+    {c:'c-d2-1110',t:'11:10',x:'이른 점심 (하라주쿠·오모테산도)',r:['harajuku'],k:['eats']},
+    {c:'c-d2-1210',t:'12:10',x:'키디랜드 · 다케시타 거리',r:['harajuku'],k:['buys','sights'],shop:'toy'},
+    {c:'c-d2-1400',t:'14:00',x:'시부야 파르코 6층 · 디즈니스토어 · 로프트',r:['shibuya'],k:['buys','sights'],shop:'toy'},
+    {c:'c-d2-1730',t:'17:30',x:'저녁 (시부야)',r:['shibuya'],k:['eats']},
+    {c:'c-d2-1930',t:'19:30',x:'돈키호테 아사쿠사점',shop:'donki',tip:'면세 카운터 — 여권 챙기기'},
+    {c:'c-d2-2040',t:'20:40',x:'숙소 · 짐 싸기',am:['mk01','mk03','mk04'],tip:'3일 차 06:30 아침거리 — 밤늦게·24시간 여는 마트'}
+  ]},
+  {d:'3일 차 · 12/10(목)', s:[
+    {c:'c-d3-0630',t:'06:30',x:'기상 · 아침',am:['mk03','mk05'],tip:'아침 카페는 7시부터라 06:30엔 전날 산 것 · 24시간 마트'},
+    {c:'c-d3-1015',t:'10:15',x:'면세점',r:['etc'],k:['buys']}
+  ]}
+];
+GUIDE.meatNote = '🚫 고기 들어간 것은 한국에 못 가져가요 — 일본에서 먹기 (불법 반입 적발 땐 과태료 최고 1,000만 원, 농식품부 2026-07)';
