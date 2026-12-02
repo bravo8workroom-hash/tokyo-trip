@@ -92,6 +92,33 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
 .tp .src{font-size:11.5px; color:var(--ink-3); margin-top:4px}
 .tp .src a{color:var(--ink-3)}
 .tp .none{font-size:13px; color:var(--ink-3)}
+/* 66판 — 🏬 가게별 · 📅 일정 따라 */
+.it .wn{margin-top:6px; font-size:12.5px; font-weight:700; color:var(--accent-ink); background:var(--accent-wash); border-radius:8px; padding:4px 8px}
+.it.flash{box-shadow:0 0 0 3px var(--point)}
+.shw{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px 14px; margin-bottom:10px; font-size:13px; color:var(--ink-2)}
+.shw .r{padding:5px 0; border-top:1px solid var(--line-2)}
+.shw .r:first-child{border-top:0}
+.shw b{color:var(--ink)}
+.shw a{font-weight:700; white-space:nowrap}
+.pl .stp{padding:10px 0; border-top:1px solid var(--line-2)}
+.pl h2 + .stp{border-top:0}
+.pl .sh{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px}
+.pl .t{font-variant-numeric:tabular-nums; font-size:14.5px}
+.pl .x{font-weight:800}
+.pl .cl{font-size:12px; color:var(--ink-3); font-weight:700}
+.pl .tip{font-size:12.5px; color:var(--ink-3); margin-top:2px}
+.pl .kl{font-size:12px; color:var(--ink-3); font-weight:800; margin-top:6px}
+.pk{appearance:none; font:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; min-height:40px; padding:6px 11px; border-radius:10px;
+  border:1px solid var(--line); background:var(--card-2); color:var(--ink); font-size:13px; font-weight:700; margin:4px 6px 0 0; text-align:left}
+.pk small{color:var(--ink-3); font-weight:600; font-variant-numeric:tabular-nums}
+.pk.sp{background:var(--pick-fill); color:var(--on-pick); border-color:var(--pick-fill)}
+.amc{border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:6px; background:var(--card-2)}
+.amc .n{font-weight:800}
+.amc .jp{font-size:12px; color:var(--ink-3)}
+.amc .o{font-size:12.5px; color:var(--ok); font-weight:800}
+.amc .w{font-size:13px; color:var(--ink-2)}
+.amc .s{font-size:11.5px; color:var(--ink-3)}
+.amc .s a{color:var(--ink-3)}
 .foot{font-size:12px; color:var(--ink-3); margin-top:22px}
 @media (max-width:600px){
   .wrap{padding:10px 12px 50px}
@@ -99,6 +126,7 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   .tab{padding:8px 11px; font-size:13.5px}
   .ic{width:44px; height:44px}
   .it .lk{flex:1 1 100%}
+  .pk{min-height:44px}
 }
 @media print{
   .tabs{position:static} .panel[hidden]{display:block} .ic,.lb-bar,.lb-chips{display:none}
@@ -115,13 +143,15 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   <div class="foot" id="foot"></div>
 </div>
 <script src="parts/목록.js"></script>
-<script src="guide-data.js?v=65"></script>
+<script src="guide-data.js?v=66"></script>
 <script>
 (function(){
   'use strict';
   var G = window.GUIDE || {};
   var RG = {}; (G.regions||[]).forEach(function(r){ RG[r.k]=r.l; });
   var BC = {}; (G.buyCats||[]).forEach(function(r){ BC[r.k]=r.l; });
+  var SC = {}; (G.shopCats||[]).forEach(function(r){ SC[r.k]=r.l; });
+  var LB = {};   // 탭별 목록 손잡이 — 일정 따라에서 칩·검색을 바꿀 때 씀
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   // 좋아요 수 → 「1.2만」
   function num(n){ n=+n||0; if(n>=10000) return (Math.round(n/1000)/10).toLocaleString('ko-KR')+'만'; return n.toLocaleString('ko-KR'); }
@@ -149,19 +179,23 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
     var mk = '';
     if(it.course) mk += '<span class="mk">📅 코스에 있음</span>';
     if(it.inList) mk += '<span class="mk">🛍 쇼핑 리스트에 있음</span>';
-    var tag = it.r ? RG[it.r] : (it.cat ? BC[it.cat] : '');
+    if(it.kid) mk += '<span class="mk">🧒 아이</span>';
+    if(it.shop && inBuys(it)) mk += '<span class="mk">🛍 꼭 살 것에도 있음</span>';
+    if(it.collab) mk += '<span class="mk">협업 상품 — 시기마다 바뀌어 없을 수 있어요</span>';
+    var tag = it.r ? RG[it.r] : (it.cat ? BC[it.cat] : (it.shop ? SC[it.shop] : ''));
     var dl = fields.filter(function(f){ return it[f[0]]; }).map(function(f){
       return '<dt>'+f[1]+'</dt><dd>'+esc(it[f[0]])+'</dd>'; }).join('');
     return '<article class="it" id="g-'+esc(it.id)+'">'
       + '<div class="h"><span class="n">'+esc(it.n)+'</span>'+(it.jp?'<span class="jp">'+esc(it.jp)+'</span>':'')
       + (tag?'<span class="rg">'+tag+'</span>':'')+mk+'</div>'
       + (dl?'<dl>'+dl+'</dl>':'')
+      + (it.meat?'<div class="wn">'+esc(G.meatNote||'')+'</div>':'')
       + (it.sum?'<div class="sum">'+esc(it.sum)+'</div>':'')
       + '<div class="ft"><span class="lk">'+likes(it)+'<span class="srcs">'+srcLinks(it)+'</span></span>'+icons(it)+'</div>'
       + '<div class="emb" data-for="'+esc(it.id)+'" hidden></div>'
       + '</article>';
   }
-  function txt(it){ return [it.n,it.jp,it.menu,it.st,it.tip,it.what,it.feat,it.buy,it.where,it.why,it.price,it.opt,it.sum,RG[it.r],BC[it.cat]].join(' '); }
+  function txt(it){ return [it.n,it.jp,it.menu,it.st,it.tip,it.what,it.feat,it.buy,it.where,it.why,it.price,it.opt,it.sum,RG[it.r],BC[it.cat],it.p,it.who,SC[it.shop]].join(' '); }
   function regionChips(arr){
     var c=[{k:'all',l:'전체'}];
     (G.regions||[]).forEach(function(r){ if(arr.some(function(x){return x.r===r.k;})) c.push({k:r.k,l:r.l,f:function(x){return x.r===r.k;}}); });
@@ -171,6 +205,67 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
     var c=[{k:'all',l:'전체'}];
     (G.buyCats||[]).forEach(function(r){ if(arr.some(function(x){return x.cat===r.k;})) c.push({k:r.k,l:r.l,f:function(x){return x.cat===r.k;}}); });
     return c;
+  }
+  // 🏬 가게별 — 가게 칩(돈키호테 먼저) + 전체
+  function shopChips(arr){
+    var c=(G.shopCats||[]).map(function(s){
+      var n=arr.filter(function(x){return x.shop===s.k;}).length;
+      return {k:s.k,l:s.l+' '+n,f:function(x){return x.shop===s.k;}};
+    });
+    c.push({k:'all',l:'전체'});
+    return c;
+  }
+  // 같은 물건이 「꼭 살 것」에도 있나 — 띄어쓰기·괄호 빼고 앞 5글자로 맞춤
+  function nk(s){ return String(s||'').replace(/[\s()·,&\/]/g,''); }
+  function inBuys(it){
+    var a=nk(it.n);
+    return (G.buys||[]).some(function(b){ var c=nk(b.n); return c.indexOf(a.slice(0,5))>=0 || a.indexOf(c.slice(0,5))>=0; });
+  }
+  function shopWhere(){
+    return '<div class="shw">'+(G.shopCats||[]).map(function(s){
+      var m=(s.maps||[]).map(function(x){ return '<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x[1])+'" target="_blank" rel="noopener">🗺 '+esc(x[0])+'</a>'; }).join(' ');
+      return '<div class="r"><b>'+esc(s.l)+'</b> '+esc(s.where)+' '+m+'</div>';
+    }).join('')+'</div>';
+  }
+  // 📅 일정 따라 — 코스 줄마다 근처 것(권역 r · 탭 k · 아침·장보기 am · 가게 shop)
+  var RK={kura:['쿠라마에','카키모리'],sensoji:['나카미세','센소지','아사쿠사'],ueno:['야마시로야','아메요코','우에노'],
+    harajuku:['다케시타','하라주쿠','키디랜드','오모테산도'],shibuya:['시부야','파르코','로프트'],etc:['나리타','면세점']};
+  function near(x,rs){
+    if(x.r) return rs.indexOf(x.r)>=0;
+    var w=(x.where||'')+' '+(x.n||'');
+    return rs.some(function(r){ return (RK[r]||[]).some(function(k){ return w.indexOf(k)>=0; }); });
+  }
+  function amCard(x){
+    return '<div class="amc"><div><span class="n">'+(x.kind==='am'?'🌅 ':'🛒 ')+esc(x.n)+'</span> <span class="jp">'+esc(x.jp)+'</span></div>'
+      +'<div class="o">'+esc(x.open)+'</div><div class="w">'+esc(x.what)+(x.st?' · '+esc(x.st):'')+'</div>'
+      +'<div class="s">출처: '+srcLinks(x)+' · <a href="'+gmap(x)+'" target="_blank" rel="noopener">🗺 지도</a></div></div>';
+  }
+  function planHtml(){
+    var AM={}; (G.am||[]).forEach(function(x){ AM[x.id]=x; });
+    var TL={}; TOPICS.forEach(function(t){ TL[t.k]=t.l; });
+    var CAT={}; (G.shopCats||[]).forEach(function(c){ CAT[c.k]=c; });
+    var nA=(G.am||[]).filter(function(x){return x.kind==='am';}).length, nM=(G.am||[]).length-nA;
+    function stop(s){
+      var h='<div class="stp" id="s-'+esc(s.c)+'"><div class="sh"><b class="t">'+esc(s.t)+'</b><span class="x">'+esc(s.x)+'</span>'
+        +'<a class="cl" href="index.html#'+esc(s.c)+'">📅 코스에서 보기</a></div>';
+      if(s.tip) h+='<div class="tip">'+esc(s.tip)+'</div>';
+      (s.am||[]).forEach(function(id){ if(AM[id]) h+=amCard(AM[id]); });
+      (s.k||[]).forEach(function(k){
+        var top=(G[k]||[]).filter(function(x){ return near(x,s.r||[]); }).sort(byLikes).slice(0,3);
+        if(!top.length) return;
+        h+='<div class="kl">'+TL[k]+'</div>'+top.map(function(x){
+          var l=x.ig&&x.ig[0]?'<small>❤ '+num(x.ig[0].l)+'</small>':'';
+          return '<button type="button" class="pk" data-go="'+k+'" data-id="'+esc(x.id)+'">'+esc(x.n)+l+'</button>'; }).join('');
+      });
+      if(s.shop && CAT[s.shop]){
+        var n=(G.shops||[]).filter(function(x){return x.shop===s.shop;}).length;
+        h+='<div><button type="button" class="pk sp" data-go="shops" data-chip="'+esc(s.shop)+'">'+esc(CAT[s.shop].l)+' '+n+'개 보기 →</button></div>';
+      }
+      return h+'</div>';
+    }
+    return '<div class="tp"><div class="tb">코스 줄마다 <b>근처 맛집·가볼 곳·가게</b>를 이어 줘요. 이름을 누르면 그 탭의 그 줄로 가요. '
+      +'🌅 아침 '+nA+'곳 · 🛒 장보기 '+nM+'곳은 호텔(토세이 호텔 코코네 아사쿠사 쿠라마에) 가까운 곳이에요.</div></div>'
+      +(G.plan||[]).map(function(d){ return '<div class="tp pl"><h2>'+esc(d.d)+'</h2>'+d.s.map(stop).join('')+'</div>'; }).join('');
   }
   var byLikes = function(a,b){ return ((b.ig&&b.ig[0]&&b.ig[0].l)||0)-((a.ig&&a.ig[0]&&a.ig[0].l)||0); };
   var TOPICS = [
@@ -182,6 +277,9 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
       f:[['st','가까운 역'],['feat','특징'],['buy','주로 살 것'],['hours','운영']]},
     {k:'buys', l:'🛍 꼭 살 것', arr:G.buys||[], chips:catChips, ph:'물건·가게 찾기 (예: 파스)',
       f:[['where','파는 곳'],['why','추천 이유'],['price','가격'],['opt','옵션']]},
+    {k:'shops', l:'🏬 가게별', arr:G.shops||[], chips:shopChips, ph:'물건 찾기 (예: 히트텍)',
+      f:[['p','값'],['who','누구'],['why','왜 사나'],['where','찾을 곳']]},
+    {k:'plan', l:'📅 일정 따라'},
     {k:'tips', l:'🧳 귀국·교통·꿀팁'}
   ];
   var tabsEl=document.getElementById('tabs'), panelsEl=document.getElementById('panels');
@@ -197,9 +295,10 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   function build(t){
     var p=document.getElementById('p-'+t.k);
     if(t.k==='tips'){ p.innerHTML=(G.tips||[]).map(tipCard).join(''); return; }
-    p.innerHTML='<div class="lb-bar"><input class="lb-q" type="search" id="q-'+t.k+'" placeholder="'+t.ph+'" aria-label="'+t.ph+'"><span class="lb-count" id="c-'+t.k+'"></span></div>'
+    if(t.k==='plan'){ p.innerHTML=planHtml(); return; }
+    p.innerHTML=(t.k==='shops'?shopWhere():'')+'<div class="lb-bar"><input class="lb-q" type="search" id="q-'+t.k+'" placeholder="'+t.ph+'" aria-label="'+t.ph+'"><span class="lb-count" id="c-'+t.k+'"></span></div>'
       +'<div id="ch-'+t.k+'"></div><div class="lb-list" id="l-'+t.k+'"></div>';
-    ListBox.attach({list:'#l-'+t.k, search:'#q-'+t.k, chips:'#ch-'+t.k, count:'#c-'+t.k,
+    LB[t.k] = ListBox.attach({list:'#l-'+t.k, search:'#q-'+t.k, chips:'#ch-'+t.k, count:'#c-'+t.k,
       empty:'아직 없어요', items:t.arr, text:txt, chipList:t.chips(t.arr),
       sortList:[{k:'likes',l:'좋아요순',c:byLikes}], render:function(it){ return row(it,t.f); }});
   }
@@ -219,6 +318,18 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
     });
     if(push) history.replaceState(null,'','#'+k);
   }
+  // 📅 일정 따라 → 누르면 그 탭(·그 칩)으로 가서 그 줄을 화면 가운데에 잠깐 형광
+  document.addEventListener('click',function(e){
+    var g=e.target.closest('[data-go]'); if(!g) return;
+    var k=g.getAttribute('data-go'), id=g.getAttribute('data-id'), ch=g.getAttribute('data-chip');
+    show(k,true);
+    var qi=document.getElementById('q-'+k);
+    if(qi && qi.value){ qi.value=''; qi.dispatchEvent(new Event('input',{bubbles:true})); }
+    if(LB[k]) LB[k].chip(ch || 'all');
+    var el=id ? document.getElementById('g-'+id) : document.getElementById('p-'+k);
+    if(el){ el.scrollIntoView({block:id?'center':'start'});
+      if(id){ el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); },2200); } }
+  });
   // 📷 = 인스타 공식 퍼가기(embed)로 원본 사진을 펼침 — 사진 파일은 복사하지 않음
   document.addEventListener('click',function(e){
     var b=e.target.closest('[data-emb]'); if(!b) return;
@@ -234,6 +345,7 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   var posts=(G.posts||[]).length;
   document.getElementById('asof').textContent=(posts?'❤ 인스타 좋아요 많은 순':'여행 사이트 인기 목록으로 고름')+' · '+(G.asof||'');
   document.getElementById('foot').textContent = '고른 곳: 각 줄 아래 출처(LIVE JAPAN·트립닷컴·트립스토어·GO TOKYO 등)'+(posts ? ' · ❤·💬 = 이름이 글에 나온 인스타 인기글 '+posts+'개 중 가장 많은 것('+G.asof+' 조회, 협찬 글 뺌) · 📷 = 원본 사진' : ' · '+(G.note||''))+' · 가격·영업시간은 바뀔 수 있음 · 환율 100엔 = 830원';
+  document.getElementById('foot').textContent += ' · 🏬 가게별 · 🌅 아침 · 🛒 장보기 = 실제로 읽은 글(2026-12-02 조회) · 값은 글에 적힌 값(바뀔 수 있음)';
 })();
 </script>
 </body></html>
