@@ -66,6 +66,7 @@ a{color:inherit}
 .it .ft{display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:8px}
 .it .lk{font-size:12.5px; color:var(--ink-3); font-weight:700; margin-right:auto; font-variant-numeric:tabular-nums}
 .it .lk i{font-style:normal; color:var(--accent)}
+.it .lk .sl{font-weight:600; color:var(--ink-3)}
 .ic{appearance:none; font:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
   width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:var(--card); text-decoration:none; font-size:17px}
 .ic:hover{border-color:var(--ink-3)}
@@ -131,6 +132,9 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
     if(ig.length>1) s += ' · 인기글 '+ig.length+'개';
     return s;
   }
+  function srcLinks(it){
+    return (it.src||[]).map(function(a){ return '<a class="sl" href="'+esc(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'</a>'; }).join(' · ');
+  }
   function icons(it){
     var h = '';
     if(it.ig && it.ig.length) h += '<button class="ic" type="button" data-emb="'+esc(it.id)+'" title="사진 — 인스타 원본 게시물 펼치기" aria-label="사진 — 인스타 원본 게시물 펼치기">📷</button>';
@@ -150,7 +154,7 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
       + (tag?'<span class="rg">'+tag+'</span>':'')+mk+'</div>'
       + (dl?'<dl>'+dl+'</dl>':'')
       + (it.sum?'<div class="sum">'+esc(it.sum)+'</div>':'')
-      + '<div class="ft"><span class="lk">'+likes(it)+'</span>'+icons(it)+'</div>'
+      + '<div class="ft"><span class="lk">'+(likes(it)||srcLinks(it))+'</span>'+icons(it)+'</div>'
       + '<div class="emb" data-for="'+esc(it.id)+'" hidden></div>'
       + '</article>';
   }
@@ -193,7 +197,7 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
     p.innerHTML='<div class="lb-bar"><input class="lb-q" type="search" id="q-'+t.k+'" placeholder="'+t.ph+'" aria-label="'+t.ph+'"><span class="lb-count" id="c-'+t.k+'"></span></div>'
       +'<div id="ch-'+t.k+'"></div><div class="lb-list" id="l-'+t.k+'"></div>';
     ListBox.attach({list:'#l-'+t.k, search:'#q-'+t.k, chips:'#ch-'+t.k, count:'#c-'+t.k,
-      empty:'인스타 인기글 모으는 중이에요', items:t.arr, text:txt, chipList:t.chips(t.arr),
+      empty:'아직 없어요', items:t.arr, text:txt, chipList:t.chips(t.arr),
       sortList:[{k:'likes',l:'좋아요순',c:byLikes}], render:function(it){ return row(it,t.f); }});
   }
   function tipCard(s){
@@ -224,9 +228,9 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   });
   var k0=(location.hash||'').slice(1); if(!TOPICS.some(function(t){return t.k===k0;})) k0='eats';
   show(k0,false);
-  document.getElementById('asof').textContent='인스타 인기글로 고름 · '+(G.asof||'');
   var posts=(G.posts||[]).length;
-  document.getElementById('foot').textContent = posts ? '근거: 인스타 게시물 '+posts+'개(좋아요·댓글 수는 '+G.asof+' 조회) · 역·가격은 각 줄 출처 · 환율 100엔 = 830원' : '';
+  document.getElementById('asof').textContent=(posts?'인스타 인기글로 고름':'여행 사이트 인기 목록으로 고름')+' · '+(G.asof||'');
+  document.getElementById('foot').textContent = (posts ? '근거: 인스타 게시물 '+posts+'개(좋아요·댓글 수는 '+G.asof+' 조회)' : '근거: 각 줄 출처(LIVE JAPAN·트립닷컴·트립스토어·GO TOKYO 등) · '+(G.note||''))+' · 가격·영업시간은 바뀔 수 있음 · 환율 100엔 = 830원';
 })();
 </script>
 </body></html>
