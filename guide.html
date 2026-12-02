@@ -67,6 +67,8 @@ a{color:inherit}
 .it .lk{font-size:12.5px; color:var(--ink-3); font-weight:700; margin-right:auto; font-variant-numeric:tabular-nums}
 .it .lk i{font-style:normal; color:var(--accent)}
 .it .lk .sl{font-weight:600; color:var(--ink-3)}
+.it .lk .lv{display:block; color:var(--ink); font-size:13.5px; font-weight:800}
+.it .lk .srcs{display:block; font-size:11.5px}
 .ic{appearance:none; font:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
   width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:var(--card); text-decoration:none; font-size:17px}
 .ic:hover{border-color:var(--ink-3)}
@@ -96,6 +98,7 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   .top h1{font-size:19px}
   .tab{padding:8px 11px; font-size:13.5px}
   .ic{width:44px; height:44px}
+  .it .lk{flex:1 1 100%}
 }
 @media print{
   .tabs{position:static} .panel[hidden]{display:block} .ic,.lb-bar,.lb-chips{display:none}
@@ -112,7 +115,7 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   <div class="foot" id="foot"></div>
 </div>
 <script src="parts/목록.js"></script>
-<script src="guide-data.js?v=64c"></script>
+<script src="guide-data.js?v=65"></script>
 <script>
 (function(){
   'use strict';
@@ -127,10 +130,10 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   function likes(it){
     var ig = it.ig||[]; if(!ig.length) return '';
     var top = ig[0];
-    var s = '<i>❤</i> '+num(top.l);
+    var s = '<i>❤</i> '+num(top.l)+(top.m?' · 💬 '+num(top.m):'');
     if(top.s) s += ' · 공유 '+num(top.s);
-    if(ig.length>1) s += ' · 인기글 '+ig.length+'개';
-    return s;
+    if(ig.length>1) s += ' · 인스타 인기글 '+ig.length+'개';
+    return '<span class="lv">'+s+'</span>';
   }
   function srcLinks(it){
     return (it.src||[]).map(function(a){ return '<a class="sl" href="'+esc(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'</a>'; }).join(' · ');
@@ -154,7 +157,7 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
       + (tag?'<span class="rg">'+tag+'</span>':'')+mk+'</div>'
       + (dl?'<dl>'+dl+'</dl>':'')
       + (it.sum?'<div class="sum">'+esc(it.sum)+'</div>':'')
-      + '<div class="ft"><span class="lk">'+(likes(it)||srcLinks(it))+'</span>'+icons(it)+'</div>'
+      + '<div class="ft"><span class="lk">'+likes(it)+'<span class="srcs">'+srcLinks(it)+'</span></span>'+icons(it)+'</div>'
       + '<div class="emb" data-for="'+esc(it.id)+'" hidden></div>'
       + '</article>';
   }
@@ -229,8 +232,8 @@ mark{background:linear-gradient(transparent 55%, var(--point-wash) 55%); color:i
   var k0=(location.hash||'').slice(1); if(!TOPICS.some(function(t){return t.k===k0;})) k0='eats';
   show(k0,false);
   var posts=(G.posts||[]).length;
-  document.getElementById('asof').textContent=(posts?'인스타 인기글로 고름':'여행 사이트 인기 목록으로 고름')+' · '+(G.asof||'');
-  document.getElementById('foot').textContent = (posts ? '근거: 인스타 게시물 '+posts+'개(좋아요·댓글 수는 '+G.asof+' 조회)' : '근거: 각 줄 출처(LIVE JAPAN·트립닷컴·트립스토어·GO TOKYO 등) · '+(G.note||''))+' · 가격·영업시간은 바뀔 수 있음 · 환율 100엔 = 830원';
+  document.getElementById('asof').textContent=(posts?'❤ 인스타 좋아요 많은 순':'여행 사이트 인기 목록으로 고름')+' · '+(G.asof||'');
+  document.getElementById('foot').textContent = '고른 곳: 각 줄 아래 출처(LIVE JAPAN·트립닷컴·트립스토어·GO TOKYO 등)'+(posts ? ' · ❤·💬 = 이름이 글에 나온 인스타 인기글 '+posts+'개 중 가장 많은 것('+G.asof+' 조회, 협찬 글 뺌) · 📷 = 원본 사진' : ' · '+(G.note||''))+' · 가격·영업시간은 바뀔 수 있음 · 환율 100엔 = 830원';
 })();
 </script>
 </body></html>
