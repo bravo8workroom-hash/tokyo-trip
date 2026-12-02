@@ -89,6 +89,28 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 .bar{height:8px; border-radius:4px; background:var(--line-2); overflow:hidden}
 .bar i{display:block; height:100%; background:var(--accent); border-radius:4px}
 .bar.g i{background:var(--ok)}
+/* 63판 글자 레슨 · 단계 길 (D-18) */
+.lsteps{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin:10px 0 6px}
+.lsteps span{font-size:12.5px; text-align:center; padding:6px 0; border-radius:8px; background:var(--card-2); color:var(--ink-3); font-weight:700; white-space:nowrap}
+.lsteps span.on{background:var(--accent); color:#fff}
+.lsteps span.done{background:var(--ok-wash); color:var(--ok)}
+.lbig{font-size:120px; line-height:1.15; margin:4px 0 0}
+.lread{font-size:32px; font-weight:800}
+.lhint{background:var(--point-wash); text-align:left; margin-top:10px; word-break:keep-all; line-height:1.6}
+.lgo{min-height:56px; font-size:18px; min-width:150px}
+.lgrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px}
+.lchip{position:relative; min-height:70px; border:0; border-radius:12px; background:var(--card-2); box-shadow:0 0 0 1px var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px}
+.lchip b{font-size:28px; font-weight:500; line-height:1.1}
+.lchip small{font-size:12.5px; color:var(--ink-3)}
+.lchip i{position:absolute; top:3px; right:6px; font-style:normal; font-size:13px}
+.lchip.done{background:var(--ok-wash); box-shadow:0 0 0 1px var(--ok)}
+.lchip.now{box-shadow:0 0 0 3px var(--accent)}
+.lchip.lock{opacity:.45}
+.mnow{box-shadow:0 0 0 2px var(--accent); margin-bottom:10px}
+.mnow .mnt{font-size:20px; font-weight:800; margin-top:4px; word-break:keep-all}
+.mnow .my{font-weight:800; color:var(--accent); margin-top:4px; font-variant-numeric:tabular-nums}
+#p-study.focus #sBtns,#p-study.focus #scn,#p-study.focus #sInfo{display:none}
+#p-study.focusbox #phList{display:none}
 /* 장면 칩 */
 .scn{display:flex; flex-wrap:wrap; gap:6px; padding-bottom:4px} /* 옆으로 밀기 대신 줄바꿈 — PC 마우스로 안 넘어감(사장님 12-01) */
 .scn::-webkit-scrollbar{display:none}
@@ -153,22 +175,27 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
   <div>
     <a class="back" href="./">← 여행 페이지로</a>
     <h1>🗣 여행 일본어</h1>
-    <p class="sub">글자 익히기 → 문장 따라 말하기 → 시험 순서로 해 보세요</p>
+    <p class="sub">🎌 단계별 공부에서 「👉 지금 할 것」을 차례로 누르면 돼요</p>
   </div>
 
   <div class="who card" id="whoBox"><span class="lbl">공부하는 사람</span></div>
 
   <nav class="tabs" id="tabs">
-    <button data-t="kana">🔤 글자</button>
+    <button data-t="msn">🎌 단계별 공부</button>
+    <button data-t="kana">🔤 글자표</button>
     <button data-t="study">📖 공부</button>
     <button data-t="test">🎯 시험</button>
-    <button data-t="msn">🎌 단계별 공부</button>
     <button data-t="fam">👨‍👩‍👧‍👦 가족</button>
   </nav>
   <button class="btn" id="kidBack" hidden style="width:100%;margin-bottom:10px;min-height:48px">← 🎌 단계별 공부 목록으로</button>
 
   <!-- 글자 -->
-  <section class="pane" id="p-kana">
+  <!-- 글자 레슨 (63판) -->
+  <section class="pane" id="p-les" hidden>
+    <div class="card" id="lesBox"></div>
+  </section>
+
+  <section class="pane" id="p-kana" hidden>
     <div class="card">
       <div class="row" style="justify-content:space-between">
         <div class="seg" id="kType"><button data-v="h" class="on">히라가나</button><button data-v="k">가타카나</button></div>
@@ -178,7 +205,7 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
         <span class="muted" id="kCount"></span>
         <button class="btn main" id="kQuizBtn">✏️ 글자 퀴즈 10문제</button>
       </div>
-      <button class="btn" id="kAuto" style="width:100%;margin-top:8px;min-height:48px">▶ 글자 자동 넘기기 — 보고 · 듣고 · 힌트</button>
+      <button class="btn" id="kAuto" style="width:100%;margin-top:8px;min-height:48px">▶ 글자 자동 넘기기 10개 — 보고 · 듣고 · 힌트</button>
       <div class="res" id="kHint" hidden style="margin-top:8px;background:var(--point-wash)"></div>
       <div class="kgrid" id="kGrid"></div>
       <p class="note" style="margin:8px 0 0">글자를 누르면 소리와 외우는 힌트가 나와요. 퀴즈에서 두 번 연속 맞히면 ✓ 표시가 붙어요.</p>
@@ -188,8 +215,9 @@ button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:
 
   <!-- 공부 -->
   <section class="pane" id="p-study" hidden>
-    <div class="card row" style="gap:8px;margin-bottom:10px">
-      <button class="btn main" id="autoGo" style="flex:1 1 100%;min-height:52px;font-size:16px">▶ 자동 따라 하기 — 듣고 말하기 계속</button>
+    <div class="card" id="focusBar" hidden style="margin-bottom:10px;background:var(--point-wash)"></div>
+    <div class="card row" id="sBtns" style="gap:8px;margin-bottom:10px">
+      <button class="btn main" id="autoGo" style="flex:1 1 100%;min-height:52px;font-size:16px">▶ 자동 따라 하기 10문장 — 듣고 말하기</button>
       <button class="btn" id="chatGo" style="flex:1 1 100%;min-height:52px;font-size:16px">🤖 제미나이 선생님과 대화 — 점원이 말을 걸어요</button>
       <button class="btn" id="priceGo" style="flex:1 1 100%;min-height:52px;font-size:16px">💴 얼마예요? — 계산할 때 값 알아듣기</button>
       <p class="note" style="flex:1 1 100%;margin:0">🤖 장면을 고르면 제미나이가 점원이 되어 일본어로 말을 걸어요 → 🎤 로 대답하면 맞았는지 알려 주고 다음 말을 해요. 로그인·복사 없이 이 페이지에서 바로 돼요.</p>
@@ -412,18 +440,34 @@ function recordWav(btn,got,onFail,tap){
       got(wavB64(bufs,rate),reset)}
   },function(err){reset();try{ac.close()}catch(e){}onFail(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'blocked':'none')})
 }
-function listen(btn,done,onFail){
+/* 63판(D-21): 폰에서 「듣는 중」이 안 끝나던 것 고침 — 단추를 잠그지 않음(다시 누르면 바로 끝) · 말 멈추고 1.5초 · 최대 8초 뒤 저절로 끝
+   중간 글자(interim)도 모아 두었다가 브라우저가 「끝」 신호를 안 줘도 그걸로 채점 · 아무 말도 없으면 onNone */
+function listen(btn,done,onFail,onNone){
+  if(listen.cur){listen.cur();return}   // 듣는 중에 다시 누름 = 다 말했어요
   if(srOff){recordStt(btn,done,onFail);return}
   if(synth)try{synth.cancel()}catch(e){}
   var r;try{r=new SR()}catch(e){srOff=true;recordStt(btn,done,onFail);return}
-  r.lang='ja-JP';r.interimResults=false;r.maxAlternatives=5;r.continuous=false;
-  var got=false,label=btn.textContent;
-  btn.classList.add('rec');btn.textContent='👂 듣는 중… 말하고 멈추세요';btn.disabled=true;
+  r.lang='ja-JP';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+  var fin=false,best=null,lastT=0,t0=Date.now(),label=btn.textContent,tick=null,stopping=false;
+  btn.classList.add('rec');btn.disabled=false;btn.textContent='⏹ 다 말했으면 누르세요';
   function reset(){btn.classList.remove('rec');btn.textContent=label;btn.disabled=false}
-  r.onresult=function(e){got=true;var res=e.results[0],list=[];for(var i=0;i<res.length;i++)list.push(res[i].transcript);reset();done(list)};
-  r.onerror=function(e){reset();if(e.error==='service-not-allowed'||e.error==='network'||e.error==='language-not-supported'){srOff=true;recordStt(btn,done,onFail)}else if(e.error==='not-allowed'||e.error==='audio-capture'){onFail('blocked')}else if(e.error==='no-speech'){toast('소리가 안 들렸어요. 다시 눌러 주세요')}else{toast('다시 눌러 주세요 ('+e.error+')')}};
-  r.onend=function(){if(!got)reset()};
-  try{r.start()}catch(e){reset();srOff=true;recordStt(btn,done,onFail)}
+  function end(){if(fin)return false;fin=true;listen.cur=null;clearInterval(tick);reset();try{r.abort()}catch(e){}return true}
+  function finish(){if(!end())return;if(best&&best.length)done(best);else{toast('소리가 안 들렸어요. 🎤 다시 눌러 주세요');onNone&&onNone()}}
+  function stopNow(){if(fin||stopping)return;stopping=true;btn.textContent='✍ 알아듣는 중…';try{r.stop()}catch(e){}setTimeout(finish,1200)}
+  listen.cur=stopNow;
+  r.onresult=function(e){var res=e.results[e.results.length-1],list=[];for(var i=0;i<res.length;i++)if(res[i].transcript)list.push(res[i].transcript);
+    if(list.length){best=list;lastT=Date.now()}if(res.isFinal)finish()};
+  r.onerror=function(e){if(fin)return;
+    if(e.error==='service-not-allowed'||e.error==='network'||e.error==='language-not-supported'){end();srOff=true;recordStt(btn,done,onFail)}
+    else if(e.error==='not-allowed'||e.error==='audio-capture'){end();onFail('blocked')}
+    else if(best)finish();
+    else if(e.error==='no-speech'||e.error==='aborted'){finish()}
+    else{end();toast('다시 눌러 주세요 ('+e.error+')');onNone&&onNone()}};
+  r.onend=function(){if(!fin)finish()};
+  tick=setInterval(function(){if(fin)return;var now=Date.now();
+    if((lastT&&now-lastT>1500)||now-t0>8000)stopNow();
+    else if(!stopping)btn.textContent='⏹ 다 말했으면 누르세요 · '+Math.floor((now-t0)/1000)+'초'},250);
+  try{r.start()}catch(e){end();srOff=true;recordStt(btn,done,onFail)}
 }
 // 마이크가 안 되는 폰: 입력칸(키보드 🎤 받아쓰기도 됨)
 function typedBox(holder,done,why){
@@ -459,10 +503,10 @@ function needWho(){if(MEID)return true;toast('먼저 공부하는 사람을 골�
 
 /* ───── 누가 ───── */
 /* 56판: 아이(준선·지혜)는 🔤 글자 + 🎌 단계별 공부 두 탭만 — 공부·시험은 단계 「하기」로 들어가고 위 단추로 돌아옴 (사장님 12-01 「아이들은 미션만」) */
-var KIDT=['kana','msn'];
+var KIDT=['kana','msn'];var FOCUS=null;   // FOCUS = 단계 길에서 들어온 공부(그 공부만 보이게 · 63판)
 function kidTabs(){var k=MEID&&isKid(),n=0;Array.prototype.forEach.call($('tabs').children,function(b){var on=!k||KIDT.indexOf(b.getAttribute('data-t'))>=0;b.hidden=!on;if(on)n++});$('tabs').style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
   if(k&&KIDT.indexOf(TAB)<0&&TAB!=='study'&&TAB!=='test')showTab('msn')}
-$('kidBack').onclick=function(){showTab('msn');window.scrollTo(0,0)};
+$('kidBack').onclick=function(){FOCUS=null;showTab('msn');window.scrollTo(0,0)};
 function renderWho(){
   var h='<span class="lbl">공부하는 사람</span>';
   WHO.forEach(function(w){h+='<button class="chipb'+(w.id===MEID?' on':'')+'" data-w="'+w.id+'">'+w.n+'</button>'});
@@ -472,12 +516,15 @@ $('whoBox').onclick=function(e){var b=e.target.closest('[data-w]');if(b)setWho(b
 
 /* ───── 탭 ───── */
 var TAB='kana';
-function showTab(t){if(MEID&&isKid()&&KIDT.indexOf(t)<0&&t!=='study'&&t!=='test')t='msn';TAB=t;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.CHAT_STOP&&t!=='study')CHAT_STOP();if(window.PRICE_STOP&&t!=='study')PRICE_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['kana','study','test','msn','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
-  var kt=MEID&&isKid()&&(t==='study'||t==='test')?'msn':t;
+function showTab(t){if(MEID&&isKid()&&KIDT.indexOf(t)<0&&t!=='study'&&t!=='test'&&t!=='les')t='msn';TAB=t;if(window.LES_STOP&&t!=='les')LES_STOP();if(t!=='study'&&t!=='test')FOCUS=null;if(window.AUTO_STOP&&t!=='study')AUTO_STOP();if(window.CHAT_STOP&&t!=='study')CHAT_STOP();if(window.PRICE_STOP&&t!=='study')PRICE_STOP();if(window.KA_STOP&&t!=='kana')KA_STOP();['les','kana','study','test','msn','fam'].forEach(function(x){$('p-'+x).hidden=x!==t});
+  var kt=t==='les'||(MEID&&isKid()||FOCUS)&&(t==='study'||t==='test')?'msn':t;
+  var fs=FOCUS&&t==='study'?FOCUS:null,sc=fs&&fs.slice(0,2)==='s:'?SC.filter(function(x){return x[0]===fs.slice(2)})[0]:null;
+  $('p-study').classList.toggle('focus',!!fs);$('p-study').classList.toggle('focusbox',!!fs&&!sc);
+  $('focusBar').hidden=!sc;if(sc)$('focusBar').innerHTML='<b>'+sc[1]+' '+esc(sc[2])+' 문장</b><div class="note" style="margin:4px 0 0">문장마다 🔊 듣고 → 🎤 따라 말하기. 전부 「✓ 익힘」이 되면 끝이에요.</div>';
   Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===kt)});
-  $('kidBack').hidden=kt===t;
+  $('kidBack').hidden=t==='les'||kt===t;
   if(t==='fam')renderFam();if(t==='msn')renderMsn();if(t==='test'&&!TEST)renderTestStart();try{history.replaceState(null,'','#'+t)}catch(e){}}
-$('tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b)showTab(b.getAttribute('data-t'))};
+$('tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b){FOCUS=null;showTab(b.getAttribute('data-t'))}};
 
 /* ───── 글자 화면 ───── */
 var KT='h',KS='b';
@@ -504,9 +551,9 @@ function hintOf(c){if(MN[c])return MN[c];var r='',code=c.charCodeAt(0);
 function showHint(k){var h=$('kHint');h.hidden=false;h.innerHTML='<span class="jp" style="font-size:28px;vertical-align:middle">'+k.c+'</span> <b>'+esc(k.r)+'</b> · '+esc(hintOf(k.c))}
 function kFind(c){return allKana('h').concat(allKana('k')).filter(function(k){return k.c===c})[0]}
 $('kGrid').onclick=function(e){var b=e.target.closest('[data-c]');if(!b)return;var c=b.getAttribute('data-c');speak(c);showHint(kFind(c))};
-/* 글자 자동 넘기기: 글자 → 1.5초 → 소리·읽기·힌트 → 다음 (못 외운 글자 먼저, 멈출 때까지) */
+/* 글자 자동 넘기기: 글자 → 1.5초 → 소리·읽기·힌트 → 다음 (못 외운 글자 먼저, 한 판 10글자 — 63판 D-21) */
 var KA=null;
-function kAutoStop(){KA=null;$('kAuto').textContent='▶ 글자 자동 넘기기 — 보고 · 듣고 · 힌트';$('kAuto').classList.remove('main')}
+function kAutoStop(){KA=null;$('kAuto').textContent='▶ 글자 자동 넘기기 10개 — 보고 · 듣고 · 힌트';$('kAuto').classList.remove('main')}
 $('kAuto').onclick=function(){
   if(KA){kAutoStop();return}
   unlock();var pool=kanaList(KT,KS).filter(Boolean);
@@ -514,7 +561,7 @@ $('kAuto').onclick=function(){
   this.textContent='⏸ 멈추기';this.classList.add('main');var tok=KA.tok;
   (function step(){if(!KA||KA.tok!==tok)return;var k=KA.list[KA.i++%KA.list.length],h=$('kHint');h.hidden=false;
     h.innerHTML='<span class="jp" style="font-size:44px;vertical-align:middle">'+k.c+'</span> <span class="muted">뭐라고 읽을까요?</span>';
-    setTimeout(function(){if(!KA||KA.tok!==tok)return;showHint(k);speakThen(k.c,false,function(){setTimeout(step,1600)})},1500)})();
+    setTimeout(function(){if(!KA||KA.tok!==tok)return;showHint(k);speakThen(k.c,false,function(){setTimeout(function(){if(KA&&KA.tok===tok&&KA.i>=10){kAutoStop();h.innerHTML+='<div style="margin-top:6px"><b>10글자 한 판 끝!</b> 한 번 더 하려면 ▶ 를 눌러요</div>';return}step()},1600)})},1500)})();
 };
 
 var KQ=null;
@@ -649,17 +696,22 @@ var AUTO=null;
 function autoNext(){var recent=AUTO.recent;var list=myPH().slice().sort(function(a,b){return rk(a)-rk(b)});
   function rk(p){var s=phState(p.id);var r=!s?1e13+Math.random()*1e6:!s.last?(s.at||0):2e13+(s.at||0);return recent.indexOf(p.id)>=0?9e13:r}
   var p=list[0];recent.push(p.id);if(recent.length>4)recent.shift();return p}
-function autoStop(){AUTO=null;$('autoBox').hidden=true;$('autoGo').textContent='▶ 자동 따라 하기 — 듣고 말하기 계속';try{synth&&synth.cancel()}catch(e){}renderStudy()}
+function autoStop(){AUTO=null;$('autoBox').hidden=true;$('autoGo').textContent='▶ 자동 따라 하기 10문장 — 듣고 말하기';try{synth&&synth.cancel()}catch(e){}renderStudy()}
 $('autoGo').onclick=function(){
   if(AUTO){autoStop();return}
   if(!needWho())return;unlock();if(window.CHAT_STOP)CHAT_STOP();if(window.PRICE_STOP)PRICE_STOP();
   AUTO={tok:{},recent:[],n:0,right:0};this.textContent='⏸ 멈추기';$('autoBox').hidden=false;autoStep();
   $('autoBox').scrollIntoView({behavior:'smooth',block:'start'});
 };
+var AUTON=10;   // 63판(D-21): 한 판 10문장 뒤 끝 화면 (끝없는 반복 없앰)
+function autoDone(){var box=$('autoBox');AUTO.tok={};try{synth&&synth.cancel()}catch(e){}
+  box.innerHTML='<div class="quiz"><div class="muted">자동 따라 하기 한 판 끝</div><div class="pct" style="font-size:44px;margin:6px 0">'+AUTO.right+' / '+AUTO.n+'</div><p>'+(AUTO.right>=8?'아주 잘했어요! 👏':'틀린 문장은 다음 판에 먼저 나와요')+'</p></div>'+
+    '<div class="row" style="justify-content:center"><button class="btn main" id="aAgain">한 판 더</button><button class="btn" id="aEnd">그만하기</button></div>';
+  $('aAgain').onclick=function(){AUTO.n=0;AUTO.right=0;AUTO.tok={};autoStep()};$('aEnd').onclick=autoStop}
 function autoStep(){
-  if(!AUTO)return;var tok=AUTO.tok,p=autoNext(),try2=false,sc=SC.filter(function(s){return s[0]===p.s})[0];
+  if(!AUTO)return;if(AUTO.n>=AUTON){autoDone();return}var tok=AUTO.tok,p=autoNext(),try2=false,sc=SC.filter(function(s){return s[0]===p.s})[0];
   var box=$('autoBox');
-  box.innerHTML='<div class="row" style="justify-content:space-between"><span class="muted">'+sc[1]+' '+sc[2]+'</span><span class="muted num">오늘 '+AUTO.n+'문장 · 맞음 '+AUTO.right+'</span></div>'+
+  box.innerHTML='<div class="row" style="justify-content:space-between"><span class="muted">'+sc[1]+' '+sc[2]+'</span><span class="muted num">'+(AUTO.n+1)+' / '+AUTON+' · 맞음 '+AUTO.right+'</span></div>'+
     '<div class="ph"><div class="them"><span class="who2">일본 사람</span><div class="t"><div class="jp" style="font-size:19px">'+esc(p.q[0])+'</div><div class="muted">'+esc(p.q[1])+'</div></div></div>'+
     '<div class="task" style="font-size:15px">→ 나: '+esc(p.t)+'</div>'+
     '<div class="me"><div class="jp" data-ans>'+esc(p.a[0])+'</div><div class="kana jp">'+esc(p.a[1])+'</div><div class="pr">'+esc(p.a[2])+'</div></div>'+
@@ -675,7 +727,7 @@ function autoStep(){
       else if(!try2){try2=true;$('aSt').textContent='🐢 천천히 한 번 더 들어 보세요';speakThen(p.a[0],true,function(){setTimeout(hear,300)})}
       else{AUTO.n++;$('aSt').textContent='다음에 다시 나와요';setTimeout(function(){if(live()){AUTO.tok={};autoStep()}},1800)}
     },function(why){if(!live())return;$('aSt').textContent='⌨ 입력칸에 적어 주세요';typedBox($('aOut'),function(list){var t=$('aOut').querySelector('.typed');if(t)t.parentNode.remove();var g=grade(p,list);showResult($('aOut'),p,g,false);record(p,g.ok);AUTO.n++;if(g.ok)AUTO.right++;
-      setTimeout(function(){if(live()){AUTO.tok={};autoStep()}},g.ok?1200:2200)},why)})}
+      setTimeout(function(){if(live()){AUTO.tok={};autoStep()}},g.ok?1200:2200)},why)},function(){if(live())$('aSt').textContent='소리가 안 들렸어요 — 🎤 다시 누르거나 ⏭ 넘기기'})}
   mic.onclick=hear;
   speakThen(p.q[0],false,function(){if(!live())return;setTimeout(function(){speakThen(p.a[0],false,function(){setTimeout(hear,250)})},300)});
 }
@@ -843,6 +895,117 @@ function pLearn(i){if(!PV)return;PV.learn=i;var st=LSTEP[i],box=$('priceBox');
 function pieces(k){var out=[],re=/(.*?(まん|ぜん|せん|びゃく|ぴゃく|ひゃく|じゅう))/;var r=k.replace(/えん$/,'');var m;while((m=r.match(re))&&m[1]){out.push(m[1]);r=r.slice(m[1].length)}if(r)out.push(r);out.push('えん');return out.filter(Boolean)}
 window.__pieces=pieces;
 
+/* ───── 🔤 글자 레슨 (63판 · 결정 D-18) ─────
+   한 레슨 = 한 행: ① 만나기(아이가 「다음」을 직접 누름) → ② 맞히기(보고 고르기·듣고 고르기, 틀린 글자는 다시 · 이전 행 3자 복습)
+   → ③ 단어 읽기(배운 글자로만 된 단어) → ④ 끝(💮 도장). 근거: 행별 5자 + 누적 복습 · 그림 연상 → 떠올리기 퀴즈 · 바로 정답 · 단어 속 읽기 */
+function W(w,r,m){return {w:w,r:r,m:m}}
+var DAKH='점 두 개(゛)를 붙이면 탁한 소리 — か→が(가) · さ→ざ(자) · た→だ(다) · は→ば(바). 동그라미(゜)는 は→ぱ(파)',
+    DAKK='가타카나도 똑같아요 — カ→ガ(가) · サ→ザ(자) · タ→ダ(다) · ハ→バ(바) · ハ→パ(파)';
+// [id, 글자종류, 대표 글자, 제목, 새 글자, 단어, 알아 두기]
+var LES=[
+ ['h1','h','あ','あ행','あいうえお',[W('あい','아이','사랑'),W('いえ','이에','집'),W('うえ','우에','위'),W('あお','아오','파란색')],'일본 글자는 받침 없이 「자음+모음」 한 덩어리예요. 첫 줄 あいうえお 는 모음 「아·이·우·에·오」'],
+ ['h2','h','か','か행','かきくけこ',[W('かお','카오','얼굴'),W('えき','에키','역'),W('いけ','이케','연못'),W('こえ','코에','목소리')]],
+ ['h3','h','さ','さ행','さしすせそ',[W('すし','스시','초밥'),W('かさ','카사','우산'),W('あさ','아사','아침'),W('しお','시오','소금')]],
+ ['h4','h','た','た행','たちつてと',[W('たこ','타코','문어'),W('くつ','쿠츠','신발'),W('ちかてつ','치카테츠','지하철'),W('おと','오토','소리')]],
+ ['h5','h','な','な행','なにぬねの',[W('ねこ','네코','고양이'),W('いぬ','이누','개'),W('にく','니쿠','고기'),W('なつ','나츠','여름')]],
+ ['h6','h','は','は행','はひふへほ',[W('はし','하시','젓가락'),W('ふね','후네','배'),W('ほし','호시','별'),W('ひと','히토','사람')]],
+ ['h7','h','ま','ま행','まみむめも',[W('みせ','미세','가게'),W('もも','모모','복숭아'),W('あめ','아메','비 · 사탕'),W('うみ','우미','바다')]],
+ ['h8','h','や','や·ら행','やゆよらりるれろ',[W('やま','야마','산'),W('ゆき','유키','눈'),W('くるま','쿠루마','자동차'),W('さくら','사쿠라','벚꽃')]],
+ ['h9','h','わ','わ·ん·점','わをんがざだばぱ',[W('にほん','니홍','일본'),W('ごはん','고항','밥'),W('ぱん','팡','빵'),W('わたし','와타시','나')],DAKH],
+ ['k1','k','ア','ア행','アイウエオ',[],'가타카나는 카드·커피·호텔 같은 외래어를 쓰는 글자예요. 소리는 히라가나와 똑같아요'],
+ ['k2','k','カ','カ행','カキクケコ',[W('ケーキ','케-키','케이크'),W('ココア','코코아','코코아')],'「ー」는 앞 소리를 길게 — ケーキ = 케에키'],
+ ['k3','k','サ','サ행','サシスセソ',[W('アイス','아이스','아이스크림'),W('ソース','소-스','소스'),W('スキー','스키-','스키')],'シ(시)와 ツ(츠)는 헷갈려요 — 시는 점이 왼쪽에 세로로, 츠는 점이 위에 가로로'],
+ ['k4','k','タ','タ행','タチツテト',[W('タクシー','타쿠시-','택시'),W('テスト','테스토','시험')]],
+ ['k5','k','ナ','ナ행','ナニヌネノ',[W('ネクタイ','네쿠타이','넥타이'),W('テニス','테니스','테니스')]],
+ ['k6','k','ハ','ハ행','ハヒフヘホ',[W('コーヒー','코-히-','커피'),W('ハート','하-토','하트')]],
+ ['k7','k','マ','マ행','マミムメモ',[W('マスク','마스쿠','마스크'),W('ハム','하무','햄'),W('メモ','메모','메모')]],
+ ['k8','k','ヤ','ヤ·ラ행','ヤユヨラリルレロ',[W('ホテル','호테루','호텔'),W('トイレ','토이레','화장실'),W('カメラ','카메라','카메라'),W('アイスクリーム','아이스쿠리-무','아이스크림')]],
+ ['k9','k','ワ','ワ·ン·점','ワヲンガザダバパ',[W('カード','카-도','카드'),W('ラーメン','라-멘','라멘'),W('パン','팡','빵'),W('コンビニ','콤비니','편의점')],DAKK]];
+var LESI={};LES.forEach(function(L,i){LESI[L[0]]=i});
+function lesDone(id,d){d=d||(MEID?mine():{});return !!((d.les||{})[id])}
+function lesOpen(i){return i===0||LES[i-1][1]!==LES[i][1]||lesDone(LES[i-1][0])}
+function lesPrevChars(i){var o=[];for(var j=0;j<i;j++)if(LES[j][1]===LES[i][1])o=o.concat(LES[j][4].split(''));return o}
+function lesWordsUpTo(i){var o=[];for(var j=0;j<=i;j++)if(LES[j][1]===LES[i][1])o=o.concat(LES[j][5]);return o}
+function rdOf(c){var k=kFind(c);return k?k.r:c}
+var LS=null;
+function lesBackBind(){var bk=$('lsBack');if(bk)bk.onclick=function(){lesStop();showTab('msn');window.scrollTo(0,0)}}
+function lesStart(i){if(!needWho())return;unlock();LS={i:i,L:LES[i],ph:'meet',k:0,ok:0,miss:0};showTab('les');lesShow();window.scrollTo(0,0)}
+function lesStop(){LS=null;try{synth&&synth.cancel()}catch(e){}}
+window.LES_STOP=function(){if(LS)lesStop()};
+function lesHead(){var P=['① 만나기','② 맞히기','③ 단어','④ 끝'],cur={meet:0,rule:0,quiz:1,word:2,end:3}[LS.ph];
+  return '<div class="row" style="justify-content:space-between"><button class="btn sm" id="lsBack">← 단계 목록</button><b>'+(LS.L[1]==='h'?'히라가나':'가타카나')+' '+esc(LS.L[3])+'</b></div>'+
+    '<div class="lsteps">'+P.map(function(p,j){return '<span class="'+(j<cur?'done':j===cur?'on':'')+'">'+p+'</span>'}).join('')+'</div>'}
+function lesShow(){
+  if(!LS)return;var L=LS.L,box=$('lesBox'),cs=L[4].split(''),h;
+  if(LS.ph==='meet'&&LS.k>=cs.length){LS.ph=L[6]?'rule':'quiz';if(LS.ph==='quiz')lesQuizBuild()}
+  if(LS.ph==='meet'){var c=cs[LS.k];
+    h=lesHead()+'<div class="quiz"><div class="muted">새 글자 <span class="num">'+(LS.k+1)+' / '+cs.length+'</span> · 보고 · 듣고 · 따라 읽어요</div>'+
+      '<div class="lbig jp">'+c+'</div><div class="lread">'+esc(rdOf(c))+'</div>'+
+      '<div class="res lhint">💡 '+esc(hintOf(c))+'</div>'+
+      (L[1]==='k'?'<div class="note" style="margin-top:6px">히라가나로는 <span class="jp" style="font-size:20px">'+String.fromCharCode(c.charCodeAt(0)-0x60)+'</span></div>':'')+
+      '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="lsSay" style="min-height:56px">🔊 다시 듣기</button><button class="btn main lgo" id="lsNext">'+(LS.k+1<cs.length?'다음 글자 ▶':'다 봤어요 ▶')+'</button></div></div>';
+    box.innerHTML=h;speak(c);$('lsSay').onclick=function(){speak(c)};$('lsNext').onclick=function(){LS.k++;lesShow()}}
+  else if(LS.ph==='rule'){
+    h=lesHead()+'<div class="quiz"><div style="font-size:44px">📌</div><h3 style="margin:4px 0 8px">알아 두기</h3><div class="res lhint" style="font-size:17px">'+esc(L[6])+'</div>'+
+      '<button class="btn main lgo" id="lsNext" style="margin-top:14px">맞히기 시작 ▶</button></div>';
+    box.innerHTML=h;$('lsNext').onclick=function(){LS.ph='quiz';lesQuizBuild();lesShow()}}
+  else if(LS.ph==='quiz')lesQuiz();
+  else if(LS.ph==='word')lesWord();
+  else lesEnd();
+  lesBackBind();
+}
+function lesQuizBuild(){var cs=LS.L[4].split(''),prev=lesPrevChars(LS.i);
+  var rv=shuffle(prev.filter(function(c){return !kLearned(c)})).concat(shuffle(prev.filter(function(c){return kLearned(c)}))).slice(0,3);
+  LS.q=shuffle(cs).map(function(c){return {c:c,m:'see'}}).concat(shuffle(cs.map(function(c){return {c:c,m:'listen'}}).concat(rv.map(function(c){return {c:c,m:'see'}}))));
+  LS.qi=0;LS.pool=prev.concat(cs)}
+function lesQuiz(){
+  var q=LS.q[LS.qi],box=$('lesBox');
+  if(!q){LS.ph=LS.L[5].length?'word':'end';LS.wi=0;lesShow();return}
+  var others=shuffle(LS.pool.filter(function(c){return rdOf(c)!==rdOf(q.c)})).slice(0,3),opts=shuffle(others.concat([q.c]));
+  var left=LS.q.length-LS.qi;
+  box.innerHTML=lesHead()+'<div class="quiz"><div class="muted">'+(q.m==='see'?'이 글자는 뭐라고 읽어요?':'소리를 듣고 글자를 고르세요')+' · 남은 <span class="num">'+left+'</span>개</div>'+
+    '<div class="bar" style="margin:8px 0"><i style="width:'+Math.round(LS.qi/LS.q.length*100)+'%"></i></div>'+
+    (q.m==='see'?'<div class="qbig jp" style="font-size:88px">'+q.c+'</div>':'<div style="margin:16px 0"><button class="btn main" id="lqPlay" style="min-height:72px;font-size:22px;padding:0 30px">🔊 다시 듣기</button></div>')+
+    '<div class="qopts">'+opts.map(function(c){return '<button data-c="'+c+'"'+(q.m==='listen'?' class="jp" style="font-size:30px"':'')+'>'+esc(q.m==='see'?rdOf(c):c)+'</button>'}).join('')+'</div><div id="lqNext" style="margin-top:10px"></div></div>';
+  if(q.m==='listen'){speak(q.c);$('lqPlay').onclick=function(){speak(q.c)}}
+  lesBackBind();
+  box.querySelector('.qopts').onclick=function(e){var b=e.target.closest('[data-c]');if(!b||q.done)return;q.done=true;
+    var ok=b.getAttribute('data-c')===q.c,d=mine();d.kana=d.kana||{};d.kana[q.c]=((d.kana[q.c]||'')+(ok?'1':'0')).slice(-3);touch();
+    Array.prototype.forEach.call(this.children,function(x){if(x.getAttribute('data-c')===q.c)x.classList.add('right');else if(x===b)x.classList.add('wrong')});
+    speak(q.c);
+    function nx(){LS.qi++;lesQuiz()}
+    if(ok){LS.ok++;var me=LS;setTimeout(function(){if(LS===me&&LS.ph==='quiz')nx()},800)}
+    else{LS.miss++;if((q.re||0)<2)LS.q.push({c:q.c,m:q.m,re:(q.re||0)+1});
+      $('lqNext').innerHTML='<div class="res ng"><span class="jp" style="font-size:24px">'+q.c+'</span> = <b>'+esc(rdOf(q.c))+'</b> · 조금 뒤에 다시 나와요<div class="note">💡 '+esc(hintOf(q.c))+'</div></div><button class="btn main lgo" style="margin-top:8px" id="lqGo">다음 ▶</button>';$('lqGo').onclick=nx}};
+}
+function lesWord(){
+  var ws=LS.L[5],w=ws[LS.wi],box=$('lesBox');
+  if(!w){LS.ph='end';lesShow();return}
+  var cand=shuffle(lesWordsUpTo(LS.i).filter(function(x){return x.r!==w.r})).slice(0,2),opts=shuffle(cand.concat([w])),picked=false;
+  box.innerHTML=lesHead()+'<div class="quiz"><div class="muted">배운 글자로 단어 읽기 · <span class="num">'+(LS.wi+1)+' / '+ws.length+'</span></div>'+
+    '<div class="qbig jp" style="font-size:'+(w.w.length>4?44:64)+'px">'+esc(w.w)+'</div><div class="muted">어떻게 읽을까요?</div>'+
+    '<div class="qopts" style="grid-template-columns:1fr">'+opts.map(function(x){return '<button data-r="'+esc(x.r)+'">'+esc(x.r)+'</button>'}).join('')+'</div><div id="lwNext" style="margin-top:10px"></div></div>';
+  lesBackBind();
+  box.querySelector('.qopts').onclick=function(e){var b=e.target.closest('[data-r]');if(!b||picked)return;picked=true;
+    var ok=b.getAttribute('data-r')===w.r;
+    Array.prototype.forEach.call(this.children,function(x){if(x.getAttribute('data-r')===w.r)x.classList.add('right');else if(x===b)x.classList.add('wrong')});
+    speak(w.w);if(ok)LS.ok++;else LS.miss++;
+    $('lwNext').innerHTML='<div class="res '+(ok?'ok':'ng')+'">'+(ok?'✅ ':'')+'<span class="jp" style="font-size:22px">'+esc(w.w)+'</span> = '+esc(w.r)+' · 뜻 「<b>'+esc(w.m)+'</b>」</div><button class="btn main lgo" style="margin-top:8px" id="lwGo">'+(LS.wi+1<ws.length?'다음 단어 ▶':'끝내기 ▶')+'</button>';
+    $('lwGo').onclick=function(){LS.wi++;lesWord()}};
+}
+function lesEnd(){
+  var L=LS.L,d=mine();d.les=d.les||{};var first=!d.les[L[0]];d.les[L[0]]={n:((d.les[L[0]]||{}).n||0)+1,at:Date.now()};touch();
+  if(!LS.paid){LS.paid=1;allowGive('L:'+L[0],ALLOW.lesson)}
+  var nx=LES[LS.i+1],nt=nx?(nx[1]!==L[1]?'다음: 가타카나 시작 ▶':'다음: '+nx[3]+' ▶'):'';
+  $('lesBox').innerHTML=lesHead()+'<div class="quiz"><div style="font-size:72px;line-height:1.1">💮</div><h3 style="margin:6px 0">'+esc(L[3])+' 끝!</h3>'+
+    '<p class="num">맞힘 '+LS.ok+' · 다시 한 것 '+LS.miss+'</p><p class="note">'+(first?'새 글자 '+L[4].length+'개를 배웠어요. 다음 레슨에서 오늘 글자가 복습으로 또 나와요.':'복습 끝! 여러 번 할수록 오래 기억나요.')+'</p>'+
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">'+(nx?'<button class="btn main lgo" id="leNext" style="width:100%">'+esc(nt)+'</button>':'')+'<button class="btn" id="leList" style="min-height:52px">← 단계 목록으로</button></div></div>';
+  var i=LS.i;
+  if(nx)$('leNext').onclick=function(){lesStart(i+1)};
+  $('leList').onclick=function(){lesStop();showTab('msn');window.scrollTo(0,0)};
+}
+window.__les={LES:LES,start:function(i){lesStart(i)},st:function(){return LS}};
+
 /* ───── 🎌 학습용돈 미션 (결정 D-14 · D-15) ─────
    준선·지혜만 · 아이마다 총 5,000엔 · 같은 미션은 하루 한 번, 모두 4번까지.
    하루 한도는 정해 두지 않음(사장님 12-01 「남은 할당량만큼 매일매일 비율로 계산해서 마지막날에는 용돈이 없어지게」):
@@ -852,7 +1015,7 @@ var ALLOW={cap:5000,max:12,perDay:2,practice:0,chat:0,test:0,last:'2026-12-07'};
 /* 58판(D-17): 사장님 「총 다 각 12번 이상해야지 5000엔 되게해」 → 같은 공부 모두 12번까지 · 하루 2번까지(7일 × 2 = 14번이라 12번 가능) · 값은 아래에서 12번 기준으로 거꾸로 계산 */
 /* 57판: 한 번에 받는 돈 = 아이 공부를 전부 4번씩 다 해야 5,000엔이 되게 거꾸로 계산 (사장님 12-01 「100엔 너무 비싼거 아냐 … 뇌가 기억 안할수 없는 반복횟수를 생각해서 돈계산」)
    무게 연습 1 · 대화 2 · 시험 3 → 1무게 값 = 5,000 ÷ (4번 × 무게 합) → 10엔 단위 올림 */
-var AW={practice:1,chat:2,test:3};
+var AW={practice:1,chat:2,test:3,lesson:3};   // 63판(D-20): 글자 레슨은 끝낼 때 한 번 · 5분짜리라 무게 3
 function dnum(s){var p=s.split('-');return Math.round(Date.UTC(+p[0],p[1]-1,+p[2])/864e5)}
 function aList(d){return (d&&d.allow)||[]}
 function aSum(d,f){return aList(d).filter(f||function(){return true}).reduce(function(m,x){return m+(x.yen||0)},0)}
@@ -864,8 +1027,9 @@ function aCount(d,m){return aList(d).filter(function(x){return x.m===m}).length}
 function aDayN(d,m,t){t=t||today();return aList(d).filter(function(x){return x.m===m&&x.d===t}).length}
 function aDay(d,m,t){return aDayN(d,m,t)>=ALLOW.perDay}
 function allowGive(m,yen){
-  if(!MEID||!isKid())return 0;var d=mine(),t=today();
-  if(aDay(d,m,t)||aCount(d,m)>=ALLOW.max)return 0;
+  if(!MEID)return 0;var d=mine(),t=today();d.mdone=d.mdone||{};d.mdone[m]=(d.mdone[m]||0)+1;touch();   // 63판: 어른도 「해 봄」 기록(단계 길 ✅)
+  if(!isKid())return 0;
+  if(aDay(d,m,t)||aCount(d,m)>=(m.slice(0,2)==='L:'?1:ALLOW.max))return 0;
   var a=aToday(d,t);if(a.after)return 0;
   var g=Math.min(yen,a.can);
   if(g<=0){toast(a.total>=ALLOW.cap?'🎌 학습용돈 5,000엔 다 모았어요! 🎉':'🎌 오늘 받을 학습용돈은 다 받았어요 — 내일 또 받아요');return 0}
@@ -877,19 +1041,25 @@ function sceneDoneToday(sc){var ph=mine().ph||{},t=today(),L=PH.filter(function(
     return (window.__TODAY||(x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)))===t})}
 function msnList(k){
   var kid=k===undefined?isKid():k,okS=function(s){return kid?kidSc(s[0]):s[0]!=='cli'};
-  var L=[['1단계','🔤 글자',[['kh','히라가나 퀴즈 10문제 — 8개 이상 맞히기','practice'],['kk','가타카나 퀴즈 10문제 — 8개 이상 맞히기','practice']]],
-    ['2단계','💴 숫자 · 값',[['nl','📘 숫자 배우기 6단계 끝까지','practice'],['pt','💴 값 듣기 10문제 — 7개 이상 맞히기','test']]],
-    ['3단계','📖 장면 문장',SC.filter(okS).map(function(s){return ['s:'+s[0],s[1]+' '+s[2]+' 문장 오늘 다 맞히기','practice']})],
-    ['4단계','🤖 점원과 대화',CSC.filter(okS).map(function(s){return ['c:'+s[0],s[1]+' '+s[2]+' 대화 끝까지','chat']})],
-    ['5단계','🎯 실전 시험',[['t','실전 시험 10문제 — 8개 이상 맞히기','test']]]];
+  function les(t){return LES.filter(function(L){return L[1]===t}).map(function(L){return ['L:'+L[0],(t==='h'?'히라가나 ':'가타카나 ')+L[3]+' 레슨','lesson']})}
+  var L=[['1단계','🔤 히라가나',les('h').concat([['kh','히라가나 복습 퀴즈 10문제 — 8개 이상 맞히기','practice']])],
+    ['2단계','🔤 가타카나',les('k').concat([['kk','가타카나 복습 퀴즈 10문제 — 8개 이상 맞히기','practice']])],
+    ['3단계','💴 숫자 · 값',[['nl','📘 숫자 배우기 6단계 끝까지','practice'],['pt','💴 값 듣기 10문제 — 7개 이상 맞히기','test']]],
+    ['4단계','📖 장면 문장',SC.filter(okS).map(function(s){return ['s:'+s[0],s[1]+' '+s[2]+' 문장 오늘 다 맞히기','practice']})],
+    ['5단계','🤖 점원과 대화',CSC.filter(okS).map(function(s){return ['c:'+s[0],s[1]+' '+s[2]+' 대화 끝까지','chat']})],
+    ['6단계','🎯 실전 시험',[['t','실전 시험 10문제 — 8개 이상 맞히기','test']]]];
   return L}
-(function(){var s=0,n=0;msnList(true).forEach(function(g){g[2].forEach(function(m){s+=AW[m[2]];n++})});var u=ALLOW.cap/(ALLOW.max*s);
-  ['practice','chat','test'].forEach(function(t){ALLOW[t]=Math.ceil(AW[t]*u/10)*10});ALLOW.n=n})();
+/* 63판(D-20): 총 5,000엔 = 글자 레슨 18개 한 번씩 + 나머지 공부 12번씩 → 무게로 거꾸로 나눠 10엔 단위 올림 */
+(function(){var s=0,n=0,nl=0,w=0;msnList(true).forEach(function(g){g[2].forEach(function(m){s+=AW[m[2]]*(m[2]==='lesson'?1:ALLOW.max);n++;if(m[2]==='lesson')nl++;else w+=AW[m[2]]})});
+  ALLOW.lesson=Math.ceil(AW.lesson*ALLOW.cap/s/10)*10;   // 레슨 값은 10엔 단위
+  var x=Math.ceil((ALLOW.cap-nl*ALLOW.lesson)/(ALLOW.max*w));   // 나머지는 1엔 단위 — 10엔으로 올리면 11번씩만 해도 5,000엔이 넘어서(D-17 깨짐)
+  ['practice','chat','test'].forEach(function(t){ALLOW[t]=AW[t]*x});ALLOW.n=n})();
+function mDone(m,d){d=d||(MEID?mine():{});return m.slice(0,2)==='L:'?lesDone(m.slice(2),d):!!((d.mdone||{})[m]||aCount(d,m))}
 function renderMsn(){
-  if(TAB!=='msn')return;var kid=MEID&&isKid(),d=MEID?mine():null,a=d?aToday(d):null,lastTxt=+ALLOW.last.slice(5,7)+'/'+(+ALLOW.last.slice(8));
+  if(TAB!=='msn')return;var kid=MEID&&isKid(),d=MEID?mine():null,a=kid?aToday(d):null,lastTxt=+ALLOW.last.slice(5,7)+'/'+(+ALLOW.last.slice(8));
   var h;
-  if(!MEID)h='<b>공부하는 사람을 먼저 골라 주세요</b>';
-  else if(!kid)h='<b>🎌 단계별 공부</b><p class="note" style="margin:6px 0 0">학습용돈은 준선·지혜만 받아요. 엄마·아빠는 연습으로만 해 볼 수 있어요.</p>';
+  if(!MEID)h='<b>위에서 공부하는 사람을 먼저 골라 주세요</b>';
+  else if(!kid)h='<b>🎌 단계별 공부</b><p class="note" style="margin:6px 0 0">위에서부터 차례로 하면 돼요. 학습용돈은 준선·지혜만 받아요.</p>';
   else{var w=Math.round(a.total/ALLOW.cap*100);
     h='<div class="row" style="justify-content:space-between;align-items:baseline"><b>🎌 '+esc(WHO.filter(function(x){return x.id===MEID})[0].n)+' 학습용돈</b><span class="muted num">총 '+ALLOW.cap.toLocaleString('ko-KR')+'엔까지</span></div>'+
       '<div class="mbig" style="margin-top:4px">'+a.total.toLocaleString('ko-KR')+'엔 <small class="muted" style="font-size:14px">모음</small></div>'+
@@ -898,14 +1068,26 @@ function renderMsn(){
        a.total>=ALLOW.cap?'<div class="res ok">🎉 '+ALLOW.cap.toLocaleString('ko-KR')+'엔 다 모았어요!</div>':
        '<div class="res" style="background:var(--point-wash)"><div class="h">오늘 더 받을 수 있는 돈 <span class="num">'+a.can.toLocaleString('ko-KR')+'엔</span></div>'+
        '<div class="note num" style="margin:4px 0 0">남은 '+a.rem.toLocaleString('ko-KR')+'엔 ÷ 남은 '+a.left+'일'+(a.left<=1?' — 오늘이 마지막 날이라 남은 돈 전부':' → 오늘 '+a.cap.toLocaleString('ko-KR')+'엔')+(a.got?' · 오늘 받음 '+a.got.toLocaleString('ko-KR')+'엔':'')+'</div></div>')+
-      '<p class="note" style="margin:8px 0 0"><b>'+ALLOW.n+'가지 공부를 모두 '+ALLOW.max+'번씩 해야 '+ALLOW.cap.toLocaleString('ko-KR')+'엔이 다 모여요.</b> 같은 공부는 하루 '+ALLOW.perDay+'번까지 (며칠에 나눠 되풀이해야 머리에 남아요). 오늘 못 받은 돈은 남은 날로 나눠져요 · '+lastTxt+'(출발 전날)엔 남은 돈 전부.</p>'}
+      '<p class="note" style="margin:8px 0 0"><b>글자 레슨은 끝낼 때 한 번, 나머지 공부는 '+ALLOW.max+'번씩 해야 '+ALLOW.cap.toLocaleString('ko-KR')+'엔이 다 모여요.</b> 같은 공부는 하루 '+ALLOW.perDay+'번까지 · '+lastTxt+'(출발 전날)엔 남은 돈 전부.</p>'}
   $('msnHead').innerHTML=h;
-  $('msnList').innerHTML=msnList().map(function(g){
-    return '<div class="card"><b>'+g[0]+' '+g[1]+'</b>'+g[2].map(function(m){var n=d?aCount(d,m[0]):0,td=d?aDay(d,m[0]):false,full=n>=ALLOW.max;
-      var tn=d?aDayN(d,m[0]):0,st=kid?('받은 횟수 '+n+'/'+ALLOW.max+(full?' · 끝 💮':td?' · 오늘은 끝 ✔ 내일 또!':tn?' · 오늘 '+tn+'/'+ALLOW.perDay:'')):'연습';
-      return '<div class="mrow'+(full||td?' done':'')+'"><span class="mt">'+esc(m[1])+(kid?'<span class="my">✅ 맞히면 💰 +'+ALLOW[m[2]]+'엔</span>':'')+'</span><span class="ms">'+st+'</span><button class="btn sm'+(full||td?'':' main')+'" data-go="'+m[0]+'">하기</button></div>'}).join('')+'</div>'}).join('');
+  var G=msnList(),now=null,o='';
+  if(d)G.some(function(g){return g[2].some(function(m){if(!mDone(m[0],d)){now={g:g,m:m};return true}return false})});
+  if(d)o+=now?'<div class="card mnow"><div class="muted">👉 지금 할 것 · '+now.g[0]+' '+now.g[1]+'</div><div class="mnt">'+esc(now.m[1])+'</div>'+(kid?'<div class="my">✅ 끝내면 💰 +'+ALLOW[now.m[2]]+'엔</div>':'')+'<button class="btn main lgo" data-go="'+now.m[0]+'" style="width:100%;margin-top:10px">시작 ▶</button></div>':
+    '<div class="card mnow"><b>🎉 모든 단계를 한 번씩 끝냈어요!</b><p class="note" style="margin:6px 0 0">이제 아래에서 아무 공부나 되풀이하면 더 오래 기억나요'+(kid?' · 학습용돈도 모여요':'')+'.</p></div>';
+  o+=G.map(function(g){var dn=d?g[2].filter(function(m){return mDone(m[0],d)}).length:0,all=g[2].length;
+    var ls=g[2].filter(function(m){return m[2]==='lesson'}),rows=g[2].filter(function(m){return m[2]!=='lesson'}),body='';
+    if(ls.length)body+='<div class="lgrid">'+ls.map(function(m){var i=LESI[m[0].slice(2)],L=LES[i],ok=!!d&&lesDone(L[0],d),open=lesOpen(i),cur=now&&now.m===m;
+      return '<button class="lchip'+(ok?' done':cur?' now':!open?' lock':'')+'" data-go="'+m[0]+'"><b class="jp">'+L[2]+'</b><small>'+esc(L[3])+'</small><i>'+(ok?'✅':cur?'👉':!open?'🔒':'')+'</i></button>'}).join('')+'</div>'+
+      (kid?'<div class="note" style="margin:6px 0 4px">레슨 하나 끝내면 💰 +'+ALLOW.lesson+'엔 (레슨마다 한 번)</div>':'');
+    body+=rows.map(function(m){var n=d?aCount(d,m[0]):0,td=d?aDay(d,m[0]):false,full=n>=ALLOW.max,did=!!d&&mDone(m[0],d);
+      var tn=d?aDayN(d,m[0]):0,st=kid?('받은 횟수 '+n+'/'+ALLOW.max+(full?' · 끝 💮':td?' · 오늘은 끝 ✔ 내일 또!':tn?' · 오늘 '+tn+'/'+ALLOW.perDay:'')):(did?'해 봤어요':'아직 안 함');
+      return '<div class="mrow'+(full||td?' done':'')+'"><span class="mt">'+(did?'✅ ':'⬜ ')+esc(m[1])+(kid?'<span class="my">✅ 맞히면 💰 +'+ALLOW[m[2]]+'엔</span>':'')+'</span><span class="ms">'+st+'</span><button class="btn sm'+(full||td?'':' main')+'" data-go="'+m[0]+'">하기</button></div>'}).join('');
+    return '<div class="card"><div class="row" style="justify-content:space-between"><b>'+(d&&dn===all?'✅ ':'')+g[0]+' '+g[1]+'</b><span class="muted num">'+dn+' / '+all+'</span></div>'+body+'</div>'}).join('');
+  $('msnList').innerHTML=o;
 }
 $('msnList').onclick=function(e){var b=e.target.closest('[data-go]');if(!b)return;if(!needWho())return;var m=b.getAttribute('data-go');
+  if(m.slice(0,2)==='L:'){var li=LESI[m.slice(2)];if(!lesOpen(li)){toast('🔒 앞 레슨을 먼저 끝내요');return}lesStart(li);return}
+  FOCUS=m==='kh'||m==='kk'?null:m;
   if(m==='kh'||m==='kk'){showTab('kana');$('kType').querySelector('[data-v="'+(m==='kh'?'h':'k')+'"]').click();$('kQuizBtn').click();return}
   if(m==='t'){showTab('test');if(!TEST)renderTestStart();return}
   showTab('study');
@@ -926,7 +1108,7 @@ function statsOf(d,id){
   // 학습도 = 글자(히라+가타) 30% + 문장 70%
   var pct=Math.round(((hk+kk)/(kt*2)*0.3+learned/MP.length*0.7)*100);
   var pr=d.price||{},ch=d.chat||{},chDone=Object.keys(ch.done||{}).reduce(function(m,k){return m+(ch.done[k]||0)},0);
-  return {plearn:pr.learn||0,pn:pr.n||0,pok:pr.ok||0,hk:hk,kk:kk,kt:kt,total:MP.length,chat:ch.n||0,chDone:chDone,learned:learned,tried:tried,tries:tries,tests:tests.length,best:Math.round(best*100),last:last,days:(d.days||[]).length,at:d.at,pct:pct};
+  return {les:Object.keys(d.les||{}).length,plearn:pr.learn||0,pn:pr.n||0,pok:pr.ok||0,hk:hk,kk:kk,kt:kt,total:MP.length,chat:ch.n||0,chDone:chDone,learned:learned,tried:tried,tries:tries,tests:tests.length,best:Math.round(best*100),last:last,days:(d.days||[]).length,at:d.at,pct:pct};
 }
 function line(lbl,val,max,green){var w=max?Math.round(val/max*100):0;return '<span>'+lbl+'</span><div class="bar'+(green?' g':'')+'"><i style="width:'+w+'%"></i></div><span class="v">'+val+' / '+max+'</span>'}
 function renderFam(){
@@ -934,7 +1116,7 @@ function renderFam(){
   $('famBox').innerHTML=WHO.map(function(w){var s=statsOf(ALL[w.id],w.id);
     return '<div class="card fc"><h3><span>'+w.n+(w.id===MEID?' <small>(나)</small>':'')+'</span><small>마지막 공부 '+fmtDay(s.at)+'</small></h3>'+
       '<div class="row" style="margin-top:8px;align-items:baseline"><span class="pct">'+s.pct+'%</span><span class="muted">학습도 · 공부한 날 '+s.days+'일 · 따라 말하기 '+s.tries+'번</span></div>'+
-      '<div class="kv">'+line('히라가나',s.hk,s.kt,true)+line('가타카나',s.kk,s.kt,true)+line('문장 익힘',s.learned,s.total)+'</div>'+
+      '<div class="kv">'+line('글자 레슨',s.les,LES.length,true)+line('히라가나',s.hk,s.kt,true)+line('가타카나',s.kk,s.kt,true)+line('문장 익힘',s.learned,s.total)+'</div>'+
       '<div class="kv"><span>💴 값 듣기</span><span class="muted">'+s.pn+'문제</span><span class="v">'+(s.pn?'맞음 '+Math.round(s.pok/s.pn*100)+'%':'아직 안 함')+(s.plearn?' · 배우기 '+s.plearn+'/6':'')+'</span></div>'+
       '<div class="kv"><span>🤖 대화</span><span class="muted">'+s.chat+'번 대답</span><span class="v">'+(s.chDone?'끝낸 장면 '+s.chDone+'번':'아직 안 함')+'</span></div>'+
       '<div class="kv"><span>시험</span><span class="muted">'+s.tests+'번 봄</span><span class="v">'+(s.last?'최근 '+s.last.score+'/'+s.last.total+' · 최고 '+s.best+'%':'아직 안 봄')+'</span></div>'+
@@ -947,7 +1129,7 @@ function renderAll(){renderKana();renderStudy();renderFam();renderMsn();if(TAB==
 /* ───── 시작 ───── */
 MEID=whoId();renderWho();
 if(MEID){try{ME=JSON.parse(localStorage.getItem('jp.'+MEID)||'null')}catch(e){}if(!ME)ME=blank(MEID);ALL[MEID]=ME}
-var h=(location.hash||'').slice(1);showTab(['kana','study','test','msn','fam'].indexOf(h)>=0?h:'kana');renderAll();
+var h=(location.hash||'').slice(1);showTab(['kana','study','test','msn','fam'].indexOf(h)>=0?h:'msn');renderAll();
 window.claude.use('db').then(function(db){
   DB=db;if(!db){renderFam();return}
   db.collection('jp').onSnapshot(function(snap){
