@@ -1,0 +1,38 @@
+/* 브라보 목록 — 검색·거르개·정렬 껍데기. 짝꿍: _목록.js
+   색은 여기서 새로 짓지 않는다 — _토큰.css 의 이름만 쓴다. */
+
+/* 머리줄: [검색칸] [정렬] [N개] */
+.lb-bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.lb-bar .lb-q{flex:1; min-width:140px; padding:11px 13px; font:inherit; font-size:14px;
+  border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit}
+.lb-bar .lb-q:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+.lb-bar select{padding:10px 12px; font:inherit; font-size:13px; font-weight:700;
+  border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; cursor:pointer}
+.lb-count{font-size:12.5px; font-weight:700; color:var(--ink-3); white-space:nowrap; font-variant-numeric:tabular-nums}
+
+/* 거르개 알약 — 넘치면 줄을 바꿔 전부 보인다. ⛔ 가로 스크롤 금지 (사장님 지시 2026-09-10:
+   "누가 그렇게 스크롤 보이게 만들라고 했어?"). 옆으로 미는 칸은 숨은 칩이 있다는 것 자체가 안 보여
+   아예 안 눌린다 — 거르개의 일은 "무엇으로 거를 수 있나"를 한눈에 보여주는 것이다.
+   전역 CLAUDE.md §6 「본문에 안쪽 스크롤 금지」와 같은 규칙. 옛 주석("폰에서 줄바꿈보다 낫다")은 틀렸다. */
+.lb-chips{display:flex; flex-wrap:wrap; gap:6px; padding-bottom:2px}
+.lb-chip{max-width:100%; appearance:none; cursor:pointer; font:inherit;
+  padding:8px 14px; border-radius:999px; font-size:13px; font-weight:700;
+  border:1px solid var(--line); background:var(--card); color:var(--ink-2)}
+.lb-chip.on{background:var(--pick-fill); border-color:var(--pick-fill); color:var(--on-pick)}
+
+/* 줄 — 왼쪽 이름 / 오른쪽 값 */
+.lb-list{display:flex; flex-direction:column; gap:8px}
+.lb-row{display:flex; align-items:center; gap:10px; padding:12px 14px;
+  background:var(--card); border:1px solid var(--line); border-radius:12px}
+.lb-row .lb-name{flex:1; min-width:0; font-size:14px; font-weight:700;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lb-row .lb-sub{font-size:11.5px; color:var(--ink-3); font-weight:600}
+.lb-row .lb-val{font-size:14px; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums}
+
+.lb-empty{padding:34px 16px; text-align:center; font-size:13.5px; font-weight:700; color:var(--ink-3);
+  background:var(--card-2); border:1px dashed var(--line); border-radius:14px}
+
+@media (max-width:600px){
+  .lb-chip{min-height:38px}
+  .lb-bar .lb-q{min-height:44px}
+}
